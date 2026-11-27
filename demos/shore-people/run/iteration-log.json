@@ -1,0 +1,21 @@
+[
+  {
+    "iteration": 1,
+    "changes": [
+      "Evaluate independent question clauses against their referenced documents before combining citations.",
+      "Prompt rule for prompt defect: For combined questions, handle each clause independently and select one complete, relevant passage ID per clause.",
+      "Prompt rule for wrong refusal: Check every supplied passage before declining. If a passage explicitly resolves the requested topic, include its ID."
+    ],
+    "why": "1 wrong refusal, 3 prompt defect",
+    "case_ids": [
+      "E07",
+      "E13",
+      "E14",
+      "E15"
+    ],
+    "before": 15,
+    "after": 19,
+    "total": 19,
+    "accepted": true
+  }
+]

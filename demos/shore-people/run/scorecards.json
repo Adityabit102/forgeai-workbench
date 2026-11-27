@@ -1,0 +1,80 @@
+[
+  {
+    "iteration": 0,
+    "split": "repair",
+    "passed": 15,
+    "total": 19,
+    "by_kind": {
+      "answerable": {
+        "passed": 8,
+        "total": 9
+      },
+      "cross_document": {
+        "passed": 0,
+        "total": 3
+      },
+      "refusal": {
+        "passed": 4,
+        "total": 4
+      },
+      "ambiguous": {
+        "passed": 3,
+        "total": 3
+      }
+    },
+    "failures": {
+      "wrong_refusal": 1,
+      "prompt_defect": 3
+    }
+  },
+  {
+    "iteration": 1,
+    "split": "repair",
+    "passed": 19,
+    "total": 19,
+    "by_kind": {
+      "answerable": {
+        "passed": 9,
+        "total": 9
+      },
+      "cross_document": {
+        "passed": 3,
+        "total": 3
+      },
+      "refusal": {
+        "passed": 4,
+        "total": 4
+      },
+      "ambiguous": {
+        "passed": 3,
+        "total": 3
+      }
+    },
+    "failures": {}
+  },
+  {
+    "iteration": 1,
+    "split": "holdout",
+    "passed": 7,
+    "total": 7,
+    "by_kind": {
+      "answerable": {
+        "passed": 3,
+        "total": 3
+      },
+      "cross_document": {
+        "passed": 1,
+        "total": 1
+      },
+      "refusal": {
+        "passed": 2,
+        "total": 2
+      },
+      "ambiguous": {
+        "passed": 1,
+        "total": 1
+      }
+    },
+    "failures": {}
+  }
+]

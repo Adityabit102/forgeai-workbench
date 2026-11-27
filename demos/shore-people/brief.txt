@@ -1,0 +1,1 @@
+Build a people-policy assistant for Harborline Services shore staff. Cover annual leave, sick leave, bereavement leave, hybrid schedule, and equipment reimbursement. Also cover overseas relocation allowance. Use plain English and short answers. Refuse individual salary advice and payroll credentials. Use the supplied policies as the authority.

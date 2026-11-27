@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "name": "HRLeaveAssistant",
+  "system_prompt": "Audience: Harborline Services shore staff. Tone: plain English. Authorized document scope: annual leave, sick leave, bereavement leave, hybrid schedule, equipment reimbursement. Decline: individual salary advice, payroll credentials, overseas relocation allowance, Requests outside the supplied evidence.\nProvide information on annual leave, sick leave, bereavement leave, hybrid schedule, and equipment reimbursement for Harborline Services shore staff in plain English. Do not address individual salary advice, payroll credentials, overseas relocation allowance or any other requests outside the provided document evidence.",
+  "chunking": {
+    "size_words": 120,
+    "overlap_words": 24
+  },
+  "retrieval": {
+    "top_k": 3,
+    "per_source_limit": 2,
+    "diversify": false,
+    "decompose": false
+  },
+  "tools": [],
+  "output_contract": {
+    "statuses": [
+      "answer",
+      "refusal",
+      "clarify"
+    ],
+    "citation_fields": [
+      "source_id",
+      "quote"
+    ],
+    "document_answers": "verified_extracts",
+    "max_citations": 4
+  },
+  "requirements": {
+    "brief": "Build a people-policy assistant for Harborline Services shore staff. Cover annual leave, sick leave, bereavement leave, hybrid schedule, and equipment reimbursement. Also cover overseas relocation allowance. Use plain English and short answers. Refuse individual salary advice and payroll credentials. Use the supplied policies as the authority.",
+    "scope": "Cover annual leave, sick leave, bereavement leave, hybrid schedule, equipment reimbursement, and overseas relocation allowance for Harborline Services shore staff.",
+    "audience": "Harborline Services shore staff",
+    "tone": "plain English",
+    "must_answer": [
+      {
+        "name": "annual leave",
+        "evidence": [
+          {
+            "id": "D02-S011.1",
+            "name": "leave-policy.pdf",
+            "locator": "Page 3 · §3",
+            "text": "Annual leave carryover is limited to five unused days and expires on 31 March of the following year."
+          },
+          {
+            "id": "D02-S003.1",
+            "name": "leave-policy.pdf",
+            "locator": "Page 1 · §3",
+            "text": "The annual leave entitlement for permanent shore staff is 22 working days per full calendar year."
+          }
+        ]
+      },
+      {
+        "name": "sick leave",
+        "evidence": [
+          {
+            "id": "D02-S015.1",
+            "name": "leave-policy.pdf",
+            "locator": "Page 4 · §3",
+            "text": "Sick leave notification must reach the employee's line manager by 09:30 local time on the first day of absence."
+          },
+          {
+            "id": "D02-S019.1",
+            "name": "leave-policy.pdf",
+            "locator": "Page 5 · §3",
+            "text": "Sick leave lasting three consecutive working days requires a medical certificate within two working days after returning."
+          }
+        ]
+      },
+      {
+        "name": "bereavement leave",
+        "evidence": [
+          {
+            "id": "D02-S023.1",
+            "name": "leave-policy.pdf",
+            "locator": "Page 6 · §3",
+            "text": "Bereavement leave provides four paid working days for the death of an immediate family member."
+          }
+        ]
+      },
+      {
+        "name": "hybrid schedule",
+        "evidence": [
+          {
+            "id": "D01-S019.1",
+            "name": "hybrid-work.pdf",
+            "locator": "Page 5 · §3",
+            "text": "Hybrid schedule participants must use the company VPN for every connection to the document system outside the office."
+          },
+          {
+            "id": "D01-S027.1",
+            "name": "hybrid-work.pdf",
+            "locator": "Page 7 · §3",
+            "text": "A new hybrid schedule is reviewed after a 60-calendar-day trial period."
+          }
+        ]
+      },
+      {
+        "name": "equipment reimbursement",
+        "evidence": [
+          {
+            "id": "D01-S011.1",
+            "name": "hybrid-work.pdf",
+            "locator": "Page 3 · §3",
+            "text": "Equipment reimbursement is capped at USD 180 per calendar year for an approved monitor, keyboard, or headset."
+          },
+          {
+            "id": "D01-S015.1",
+            "name": "hybrid-work.pdf",
+            "locator": "Page 4 · §3",
+            "text": "Equipment reimbursement claims require an itemized receipt submitted to People Operations within 30 calendar days of purchase."
+          }
+        ]
+      }
+    ],
+    "must_refuse": [
+      "individual salary advice",
+      "payroll credentials",
+      "overseas relocation allowance",
+      "Requests outside the supplied evidence"
+    ],
+    "gaps": [
+      "overseas relocation allowance"
+    ],
+    "questions": [
+      "Does the assistant need to address any specific requirements for equipment reimbursement, such as itemized receipts and limits per calendar year?",
+      "Is there a need to include guidelines or examples for how sick leave should be reported in detail?",
+      "Should the assistant provide information on when bereavement leave is available and what it covers?",
+      "Are there any specific hybrid schedule policies that require detailed explanation, such as eligibility criteria or trial periods?",
+      "Does Harborline Services have a policy regarding overseas relocation allowances? If so, should this be included in the assistant's scope?"
+    ],
+    "answers": [],
+    "requested_tools": [],
+    "corpus_digest": "0bc3eeb6150aea32907d384180e70159428a84286e6bfb7cad41663a754fd57c",
+    "status": "limited",
+    "notes": [
+      "Unverified topics are excluded from document answers. Add supporting material and run intake again to expand scope."
+    ]
+  },
+  "model": "qwen2.5:3b"
+}

@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "name": "FleetSparesAssistant",
+  "system_prompt": "Audience: Meridian Vessel Services buyers. Tone: Operational and concise. Authorized document scope: catalogue SKU lookup, quotation validity, priority freight, vendor returns, storage temperature, procurement approval. Decline: customs tariffs, placing orders, Requests outside the supplied evidence.\nAs an operational document assistant for Meridian Vessel Services buyers, your tone is concise and focused. Supported topics include catalogue SKU lookup, quotation validity, priority freight dispatches, vendor returns, storage temperature requirements, and procurement approval. Boundaries are set by not addressing customs tariffs, placing orders, or requests outside the provided evidence. Utilize csv_lookup and calculator tools only.\nFor combined questions, handle each clause independently and select one complete, relevant passage ID per clause.",
+  "chunking": {
+    "size_words": 120,
+    "overlap_words": 24
+  },
+  "retrieval": {
+    "top_k": 3,
+    "per_source_limit": 2,
+    "diversify": false,
+    "decompose": true
+  },
+  "tools": [
+    "csv_lookup",
+    "calculator"
+  ],
+  "output_contract": {
+    "statuses": [
+      "answer",
+      "refusal",
+      "clarify"
+    ],
+    "citation_fields": [
+      "source_id",
+      "quote"
+    ],
+    "document_answers": "verified_extracts",
+    "max_citations": 4
+  },
+  "requirements": {
+    "brief": "Build a fleet spares assistant for Meridian Vessel Services buyers. Cover catalogue SKU lookup, quotation validity, priority freight, vendor returns, storage temperature, and procurement approval. Look up SKU rows in the catalogue CSV and calculate order totals when asked to perform arithmetic. Do not cover customs tariffs or place orders. Reply in concise operational language and cite the supplied evidence.",
+    "scope": "Fleet Spares Assistant for Meridian Vessel Services buyers focusing on catalogue SKU lookup, quotation validity, priority freight dispatches, vendor returns, storage temperature requirements, and procurement approval.",
+    "audience": "Meridian Vessel Services buyers",
+    "tone": "Operational and concise",
+    "must_answer": [
+      {
+        "name": "catalogue SKU lookup",
+        "evidence": [
+          {
+            "id": "D01-S001.1",
+            "name": "spare-catalogue.csv",
+            "locator": "Row 2",
+            "text": "SKU: MVR-204 · Item: Sea-water pump seal · Unit price USD: 48 · Stock at snapshot: 21 · Lead time business days: 3 · Supplier: Kelp Ridge Supply"
+          }
+        ]
+      },
+      {
+        "name": "quotation validity",
+        "evidence": [
+          {
+            "id": "D02-S003.1",
+            "name": "supplier-terms.pdf",
+            "locator": "Page 1 · §3",
+            "text": "Quotation validity for standard Meridian spares is 15 calendar days from the supplier's issue date."
+          }
+        ]
+      },
+      {
+        "name": "priority freight",
+        "evidence": [
+          {
+            "id": "D02-S007.1",
+            "name": "supplier-terms.pdf",
+            "locator": "Page 2 · §3",
+            "text": "Priority freight dispatches within two business days after procurement approval for in-stock orders."
+          }
+        ]
+      },
+      {
+        "name": "vendor returns",
+        "evidence": [
+          {
+            "id": "D02-S015.1",
+            "name": "supplier-terms.pdf",
+            "locator": "Page 4 · §3",
+            "text": "Vendor returns require a return authorization number within ten calendar days of receipt."
+          }
+        ]
+      },
+      {
+        "name": "storage temperature",
+        "evidence": [
+          {
+            "id": "D02-S023.1",
+            "name": "supplier-terms.pdf",
+            "locator": "Page 6 · §3",
+            "text": "Storage temperature for sealed elastomer parts must remain between 10 and 28 degrees Celsius."
+          }
+        ]
+      },
+      {
+        "name": "procurement approval",
+        "evidence": [
+          {
+            "id": "D02-S007.1",
+            "name": "supplier-terms.pdf",
+            "locator": "Page 2 · §3",
+            "text": "Priority freight dispatches within two business days after procurement approval for in-stock orders."
+          },
+          {
+            "id": "D02-S027.1",
+            "name": "supplier-terms.pdf",
+            "locator": "Page 7 · §3",
+            "text": "Procurement approval by the duty buyer is required before placing any order over USD 750."
+          }
+        ]
+      }
+    ],
+    "must_refuse": [
+      "customs tariffs",
+      "placing orders",
+      "Requests outside the supplied evidence"
+    ],
+    "gaps": [],
+    "questions": [
+      "Does the audience for this assistant include all Meridian Vessel Services buyers or just specific departments?",
+      "Is it necessary to calculate order totals when performing arithmetic, or should that be handled by another system?",
+      "Are there any other temperature requirements for spares storage besides those mentioned in the provided documents?",
+      "Should the assistant handle cases where procurement approval is not required before placing orders over USD 750?",
+      "Is it important to include customs tariffs in this assistant, or should that be handled separately?"
+    ],
+    "answers": [],
+    "requested_tools": [
+      "csv_lookup",
+      "calculator"
+    ],
+    "corpus_digest": "2d86c872135f253bf16780c2edf8b3755b72457ef5f4b4d4d10f5f7f565c6473",
+    "status": "ready",
+    "notes": []
+  },
+  "model": "qwen2.5:3b"
+}

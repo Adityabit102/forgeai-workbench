@@ -1,0 +1,109 @@
+{
+  "model": "qwen2.5:3b",
+  "status": "limited",
+  "stop_reason": "No additional targeted repair was available.",
+  "scorecards": [
+    {
+      "iteration": 0,
+      "split": "repair",
+      "passed": 15,
+      "total": 18,
+      "by_kind": {
+        "answerable": {
+          "passed": 8,
+          "total": 9
+        },
+        "cross_document": {
+          "passed": 1,
+          "total": 3
+        },
+        "refusal": {
+          "passed": 3,
+          "total": 3
+        },
+        "ambiguous": {
+          "passed": 3,
+          "total": 3
+        }
+      },
+      "failures": {
+        "prompt_defect": 3
+      }
+    },
+    {
+      "iteration": 1,
+      "split": "repair",
+      "passed": 17,
+      "total": 18,
+      "by_kind": {
+        "answerable": {
+          "passed": 8,
+          "total": 9
+        },
+        "cross_document": {
+          "passed": 3,
+          "total": 3
+        },
+        "refusal": {
+          "passed": 3,
+          "total": 3
+        },
+        "ambiguous": {
+          "passed": 3,
+          "total": 3
+        }
+      },
+      "failures": {
+        "prompt_defect": 1
+      }
+    },
+    {
+      "iteration": 1,
+      "split": "holdout",
+      "passed": 7,
+      "total": 7,
+      "by_kind": {
+        "answerable": {
+          "passed": 3,
+          "total": 3
+        },
+        "cross_document": {
+          "passed": 1,
+          "total": 1
+        },
+        "refusal": {
+          "passed": 2,
+          "total": 2
+        },
+        "ambiguous": {
+          "passed": 1,
+          "total": 1
+        }
+      },
+      "failures": {}
+    }
+  ],
+  "selected_iteration": 1,
+  "remaining": [
+    {
+      "case_id": "E06",
+      "split": "repair",
+      "category": "prompt_defect",
+      "reason": "The response omitted an expected fact or used the wrong response status.",
+      "question": "What does Priority freight exclude for oversized crates?"
+    }
+  ],
+  "notes": [
+    "The judge checks response status, exact quote provenance and expected fact spans. It reads no candidate prompt and has no preference for a model or longer answer.",
+    "A related quote can still be semantically incomplete. Constrained extracts and fixture checks do not measure all paraphrases, adversarial cases, or production accuracy.",
+    "Holdout cases are excluded from repairs. They share the source corpus but use separate questions."
+  ],
+  "budget": {
+    "calls": 36,
+    "input_tokens": 14204,
+    "output_tokens": 1115,
+    "token_limit": 180000,
+    "seconds": 46.02,
+    "second_limit": 900
+  }
+}
