@@ -1,6 +1,6 @@
 export type FileEntry = { name: string; size: number }
 export type Demo = { id: string; title: string; category: string; description: string; brief: string; files: FileEntry[] }
-export type Workspace = { model: string; online: boolean; demos: Demo[] }
+export type Workspace = { model: string; online: boolean; review_mode: boolean; demos: Demo[] }
 export type RunState = 'queued' | 'inspecting' | 'review' | 'running' | 'completed' | 'failed'
 export type Quality = 'passed' | 'limited' | 'blocked' | 'budget' | 'failed'
 export type Score = { iteration: number; split: string; passed: number; total: number; by_kind: Record<string, { passed: number; total: number }>; failures: Record<string, number> }

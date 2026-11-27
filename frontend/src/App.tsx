@@ -115,7 +115,7 @@ export function App() {
               </div>
             </section>
             <div className="workbench-grid">
-              <BuildForm draft={draft} setDraft={setDraft} model={workspace?.model ?? "qwen2.5:3b"} online={workspace?.online ?? false} onSubmit={id => { void refreshRuns(); navigate('run', id) }} />
+              <BuildForm draft={draft} setDraft={setDraft} model={workspace?.model ?? "qwen2.5:3b"} online={workspace?.online ?? false} hosted={workspace?.review_mode ?? false} onSubmit={id => { void refreshRuns(); navigate('run', id) }} />
               <aside className="build-rail">
                 <section className="panel rail-panel">
                   <div className="rail-head"><span className="section-icon"><FolderClock size={18} /></span><div><h2>Run archive</h2><p>Open a build to inspect its evidence.</p></div></div>

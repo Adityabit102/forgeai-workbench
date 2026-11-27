@@ -1,9 +1,13 @@
 """Local workbench API. Background jobs and artifacts are shared with the CLI."""
 
+import base64
+import hashlib
+import hmac
 import io
 import json
 import logging
 import os
+import secrets
 import shutil
 import threading
 import uuid
@@ -30,6 +34,10 @@ ROOT = Path(os.getenv("FORGE_RUNS", str(PROJECT / "forge-runs")))
 DEMO_ROOT = PROJECT / "demos"
 PUBLIC = PROJECT / "frontend" / "dist"
 MODEL = os.getenv("FORGE_MODEL", DEFAULT_MODEL)
+REVIEW_PASSWORD = os.getenv("FORGE_REVIEW_PASSWORD", "")
+REVIEW_KEY = os.getenv("FORGE_REVIEW_SESSION_KEY", "").encode() or secrets.token_bytes(32)
+REVIEW_COOKIE = "__Host-forge-review"
+REVIEW_HEADERS = {"Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow"}
 DEMOS = {
     "shore-people": {"title": "Shore people policy", "category": "People operations",
                      "description": "Leave, hybrid work and reimbursement policies for shore staff."},
@@ -63,16 +71,48 @@ class ChatInput(BaseModel):
     question: str = Field(min_length=1, max_length=1200)
 
 
+def review_signature(session: str) -> str:
+    return hmac.new(REVIEW_KEY, session.encode(), hashlib.sha256).hexdigest()
+
+
+def existing_review_session(request: Request) -> str | None:
+    session, _, signature = request.cookies.get(REVIEW_COOKIE, "").partition(".")
+    if len(session) == 32 and all(char in "0123456789abcdef" for char in session):
+        if hmac.compare_digest(signature.encode(), review_signature(session).encode()):
+            return session
+    return None
+
+
 @app.middleware("http")
 async def local_guard(request: Request, call_next):
+    review_session = None
+    new_session = False
+    if REVIEW_PASSWORD:
+        expected = base64.b64encode(f"reviewer:{REVIEW_PASSWORD}".encode())
+        scheme, _, supplied = request.headers.get("authorization", "").partition(" ")
+        if scheme.lower() != "basic" or not hmac.compare_digest(supplied.encode(), expected):
+            return Response("ForgeAI reviewer sign-in is required.", status_code=401, headers={
+                **REVIEW_HEADERS, "WWW-Authenticate": 'Basic realm="ForgeAI review", charset="UTF-8"',
+            })
+        review_session = existing_review_session(request)
+        if review_session is None:
+            review_session = secrets.token_hex(16)
+            new_session = True
+    request.state.review_session = review_session
     if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
         origin = request.headers.get("origin")
         if origin and urlparse(origin).netloc != request.headers.get("host"):
-            return Response("Open the workbench to submit this request.", status_code=403)
+            return Response("Open the workbench to submit this request.", status_code=403, headers=REVIEW_HEADERS)
     length = request.headers.get("content-length")
     if length and length.isnumeric() and int(length) > MAX_BYTES + 250_000:
-        return Response("The document set exceeds 20 MB.", status_code=413)
-    return await call_next(request)
+        return Response("The document set exceeds 20 MB.", status_code=413, headers=REVIEW_HEADERS)
+    response = await call_next(request)
+    if REVIEW_PASSWORD:
+        response.headers.update(REVIEW_HEADERS)
+    if new_session:
+        response.set_cookie(REVIEW_COOKIE, f"{review_session}.{review_signature(review_session)}",
+                            secure=True, httponly=True, samesite="lax", max_age=7 * 86400)
+    return response
 
 
 def read_json(path: Path):
@@ -89,6 +129,20 @@ def locations(run_id: str) -> tuple[Path, Path]:
     if not (directory / "meta.json").is_file():
         raise HTTPException(404, "Run not found.")
     return directory / "artifacts", directory / "documents"
+
+
+def can_review(run_id: str, session: str | None) -> bool:
+    if session is None or run_id in DEMOS:
+        return True
+    metadata = read_json(ROOT / run_id / "meta.json")
+    return metadata is not None and metadata.get("review_session") == session
+
+
+def review_locations(request: Request, run_id: str) -> tuple[Path, Path]:
+    paths = locations(run_id)
+    if not can_review(run_id, request.state.review_session):
+        raise HTTPException(404, "Run not found.")
+    return paths
 
 
 def update(run_id: str, **values) -> None:
@@ -168,7 +222,7 @@ def workspace():
     model = Ollama(MODEL)
     try:
         return {
-            "model": MODEL, "online": model.available(),
+            "model": MODEL, "online": model.available(), "review_mode": bool(REVIEW_PASSWORD),
             "demos": [
                 {"id": key, **meta, "brief": (DEMO_ROOT / key / "brief.txt").read_text().strip(),
                  "files": [{"name": path.name, "size": path.stat().st_size}
@@ -181,8 +235,9 @@ def workspace():
 
 
 @app.get("/api/runs")
-def runs():
-    created = sorted((item for item in ROOT.glob("*/meta.json")),
+def runs(request: Request):
+    session = request.state.review_session
+    created = sorted((item for item in ROOT.glob("*/meta.json") if can_review(item.parent.name, session)),
                      key=lambda item: item.stat().st_ctime, reverse=True)
     ids = [item.parent.name for item in created[:50]] + [
         run_id for run_id in DEMOS if (DEMO_ROOT / run_id / "run/report.json").is_file()
@@ -191,7 +246,8 @@ def runs():
 
 
 @app.get("/api/runs/{run_id}")
-def run(run_id: str):
+def run(run_id: str, request: Request):
+    review_locations(request, run_id)
     return details(run_id)
 
 
@@ -250,6 +306,7 @@ def work(run_id: str, approval: Approval | None = None):
 
 @app.post("/api/runs", status_code=202)
 async def start_run(
+    request: Request,
     brief: str = Form(min_length=15, max_length=3000),
     files: list[UploadFile] = File(default=[]),
     demo: str = Form(default=""),
@@ -305,13 +362,15 @@ async def start_run(
         live[run_id] = {}
         update(run_id, id=run_id, state="queued", brief=brief.strip(), title=DEMOS[demo]["title"] if demo else "Untitled build",
                demo=demo or None, created_at=datetime.now(timezone.utc).isoformat(), events=[],
+               review_session=request.state.review_session,
                settings={"checkpoint": checkpoint, "iterations": iterations, "tokens": tokens, "seconds": seconds})
     pool.submit(work, run_id)
     return {"id": run_id}
 
 
 @app.post("/api/runs/{run_id}/continue", status_code=202)
-def continue_run(run_id: str, approval: Approval):
+def continue_run(run_id: str, approval: Approval, request: Request):
+    review_locations(request, run_id)
     if run_id in DEMOS or any(not getattr(approval, field).strip() for field in ("scope", "audience", "tone")):
         raise HTTPException(422, "Enter scope, audience and tone for a reviewable build.")
     with lock:
@@ -325,8 +384,8 @@ def continue_run(run_id: str, approval: Approval):
 
 
 @app.post("/api/runs/{run_id}/chat")
-def chat(run_id: str, body: ChatInput):
-    artifacts, documents = locations(run_id)
+def chat(run_id: str, body: ChatInput, request: Request):
+    artifacts, documents = review_locations(request, run_id)
     agent = artifacts / "agent.json"
     if not agent.is_file():
         raise HTTPException(409, "This run has no compiled agent yet.")
@@ -344,8 +403,8 @@ def chat(run_id: str, body: ChatInput):
 
 
 @app.get("/api/runs/{run_id}/artifacts/{filename}")
-def artifact(run_id: str, filename: str):
-    artifacts, _ = locations(run_id)
+def artifact(run_id: str, filename: str, request: Request):
+    artifacts, _ = review_locations(request, run_id)
     path = artifacts / filename
     if filename not in ARTIFACTS or not path.is_file():
         raise HTTPException(404, "Artifact not found.")
@@ -353,8 +412,8 @@ def artifact(run_id: str, filename: str):
 
 
 @app.get("/api/runs/{run_id}/archive")
-def archive(run_id: str):
-    artifacts, _ = locations(run_id)
+def archive(run_id: str, request: Request):
+    artifacts, _ = review_locations(request, run_id)
     if not artifacts.is_dir() or not (artifacts / "agent.json").is_file():
         raise HTTPException(409, "There are no generated artifacts to export yet.")
     buffer = io.BytesIO()

@@ -7,8 +7,8 @@ export const emptyDraft: Draft = { brief: '', files: [], demo: null, checkpoint:
 const accepted = /\.(pdf|csv|md|markdown|txt)$/i
 const filename = (file: File) => file.webkitRelativePath || file.name
 
-export function BuildForm({ draft, setDraft, model, online, onSubmit }: {
-  draft: Draft; setDraft: (draft: Draft) => void; model: string; online: boolean; onSubmit: (id: string) => void
+export function BuildForm({ draft, setDraft, model, online, hosted, onSubmit }: {
+  draft: Draft; setDraft: (draft: Draft) => void; model: string; online: boolean; hosted: boolean; onSubmit: (id: string) => void
 }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -95,7 +95,7 @@ export function BuildForm({ draft, setDraft, model, online, onSubmit }: {
       {error && <p className="notice danger" role="alert">{error}</p>}
     </div>
     <div className="form-footer">
-      <span className="local-note"><ShieldCheck size={16} /> Sources stay on this machine.</span>
+      <span className="local-note"><ShieldCheck size={16} /> {hosted ? 'Sources are processed on the review host.' : 'Sources stay on this machine.'}</span>
       <button className="button primary" type="submit" disabled={busy}>{busy ? <><LoaderCircle size={16} className="spin" /> Starting…</> : <>{draft.checkpoint ? 'Start intake' : 'Run factory'} <ArrowRight size={17} /></>}</button>
     </div>
   </form>
