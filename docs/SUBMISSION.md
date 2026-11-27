@@ -1,7 +1,7 @@
 # Submission details
 
 - GitHub assignment repository · [Adityabit102/forgeai-workbench](https://github.com/Adityabit102/forgeai-workbench)
-- Video · [ForgeAI walkthrough](https://github.com/Adityabit102/forgeai-workbench/releases/tag/v1.0.0)
+- Video · [ForgeAI walkthrough and captions](https://github.com/Adityabit102/forgeai-workbench/releases/tag/v1.0.0) · 3 minutes 26 seconds
 - Recorded evidence · [Shore people](../demos/shore-people/run/REPORT.md) and [Fleet spares](../demos/fleet-spares/run/REPORT.md)
 - [Ocean AI Assignment Submission form](https://forms.gle/mvuKZE3trChmK1EM9)
 

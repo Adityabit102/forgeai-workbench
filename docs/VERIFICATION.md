@@ -27,6 +27,7 @@ Brief + source folder
 | Evaluation generation | 26 unique cases for shore people and 25 for fleet spares. Both cover answerable, refusal, ambiguity, and cross-document questions and preserve source passages. |
 | Repair and scoring | Each run saves baseline and changed definitions, classifies failures, logs edits and scores, and retains only strict gains. Both runs keep holdout questions out of repair. |
 | Generic runtime | Browser and CLI executed the generated definitions. The browser also verified a cited lookup, a calculator result, and a refusal. |
+| Clean checkout | An authenticated GitHub clone installed locked dependencies, compiled the Python and TypeScript code, and passed seven Python tests and four live Playwright tests. |
 | Browser UI | Playwright checked validation, sample loading/removal, archive filters, case filters, evidence expansion, ZIP export, keyboard focus, mobile navigation, live chat, upload and checkpoint approval. |
 | Media-lab build | An independent Markdown/TXT folder ran unattended. The repair split went 15/19 → 16/19, with 3/5 holdout. The remaining failures relate to recorder loans and walk-in reservations, which share the source collection but are outside the explicit lighting and returns topics. |
 | Regression replay | Changing the annual leave entitlement from 22 to 24 working days and rebuilding made two previously passing assertions fail. Replay passed 24/26 and identified E02 and E14 as regressions. |

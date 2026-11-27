@@ -4,4 +4,5 @@
 - [x] Phase 2 · Implement ingestion, interview, groundability, declarative generation, tools, evaluation, judge, optimizer, reports and CLI runner. Gate on compilation and core tests.
 - [x] Phase 3 · Run and commit two real-model demonstrations. Probe a third corpus with unseen material. Gate on artifacts, repeatability, tool permissions and honest score reconciliation.
 - [x] Phase 4 · Build the workbench and chat. Add budget controls, editable checkpoint and regression mode after core. Gate on production builds, live browser flows, mobile and keyboard use.
-- [ ] Phase 5 · Prepare GitHub and the recorded walkthrough. Verify an independent checkout and usable links. Prepare the form fields for candidate review.
+- [x] Phase 5 · Create the private GitHub repository and record the walkthrough. Verify an independent checkout, browser tests, file export and the submission form fields.
+- [ ] Candidate review and submission · Review and adapt the work, grant repository access to the reviewers, and submit the form with the candidate details.
