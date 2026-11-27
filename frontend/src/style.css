@@ -29,7 +29,7 @@ svg { flex: none; }
 .mono { font-family: var(--mono); }
 .muted, .small { color: var(--muted); }
 .small { font-size: 12px; }
-.skip, .sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.skip { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
 .skip:focus { clip-path: none; width: auto; height: auto; top: 10px; left: 238px; z-index: 10; background: white; padding: 10px 14px; border-radius: 8px; }
 .shell { min-height: 100vh; }
 .sidebar { width: 228px; position: fixed; inset: 0 auto 0 0; display: flex; flex-direction: column; padding: 29px 16px 17px; color: #d5e4e9; background: #0b2b40; z-index: 5; }

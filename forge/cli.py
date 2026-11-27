@@ -88,7 +88,7 @@ def run_build(args) -> int:
         report = build(brief, corpus, model, args.out, requirements=requirements,
                        iterations=args.iterations, progress=announce)
         print(f"{report.status.upper()} · {args.out / 'REPORT.md'}")
-        return 0 if (args.out / "agent.json").exists() else 2
+        return 0 if report.status != "failed" and (args.out / "agent.json").exists() else 2
     finally:
         model.close()
 
@@ -118,6 +118,8 @@ def main() -> int:
                 result = regress(definition, corpus, old_cases, model, baseline, announce)
                 save(args.out.parent, args.out.name, result)
                 print(f"{result['score']['passed']}/{result['score']['total']} old cases passed · {args.out}")
+                if result["regressions"]:
+                    print(f"Newly failing cases: {', '.join(result['regressions'])}")
                 return 0
             runner = Runner(definition, corpus, model)
             if args.question:

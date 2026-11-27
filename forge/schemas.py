@@ -147,7 +147,7 @@ class Change(StrictModel):
 
 class Report(StrictModel):
     model: str
-    status: Literal["passed", "limited", "blocked", "budget"]
+    status: Literal["passed", "limited", "blocked", "budget", "failed"]
     stop_reason: str
     scorecards: list[Score]
     selected_iteration: int

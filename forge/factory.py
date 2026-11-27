@@ -8,12 +8,12 @@ from typing import Callable
 
 from pydantic import BaseModel
 
-from forge.corpus import Corpus
+from forge.corpus import Corpus, normalized
 from forge.evaluation import generate, judge, score
-from forge.model import BudgetExhausted, Ollama
+from forge.model import BudgetExhausted, ModelError, Ollama
 from forge.planning import analyze, compile_definition
 from forge.runner import Runner
-from forge.schemas import Case, Change, Definition, Report, Requirements, Result, Retrieval, Score
+from forge.schemas import Case, Change, Definition, Report, Requirements, Result, Retrieval, Score, Source
 
 Progress = Callable[[str, str, dict], None]
 
@@ -23,9 +23,11 @@ def quiet(_stage: str, _message: str, _data: dict) -> None:
 
 
 def save(folder: Path, name: str, data) -> None:
-    payload = data.model_dump(mode="json") if isinstance(data, BaseModel) else [
-        row.model_dump(mode="json") if isinstance(row, BaseModel) else row for row in data
-    ] if isinstance(data, list) else data
+    payload = data
+    if isinstance(data, BaseModel):
+        payload = data.model_dump(mode="json")
+    elif isinstance(data, list):
+        payload = [row.model_dump(mode="json") if isinstance(row, BaseModel) else row for row in data]
     path = folder / name
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(f".{path.name}.tmp")
@@ -173,6 +175,9 @@ def build(brief: str, corpus: Corpus, model: Ollama, folder: Path, *,
     except BudgetExhausted as exc:
         status, stop = "budget", str(exc)
         notes.append("Incomplete rounds are saved as traces and excluded from completed scorecards.")
+    except ModelError as exc:
+        status, stop = "failed", str(exc)
+        notes.append("The model stopped responding before all checks finished. Any completed traces and definitions are preserved.")
     finally:
         save(folder, "iteration-log.json", changes)
         save(folder, "scorecards.json", scores)
@@ -180,9 +185,9 @@ def build(brief: str, corpus: Corpus, model: Ollama, folder: Path, *,
                   "reason": row.reason, "question": row.case.question}
                  for row in best_results + holdout_results if not row.passed]
     scored = {row.case.id for row in best_results + holdout_results}
-    if status == "budget":
+    if status in {"budget", "failed"}:
         remaining.extend({"case_id": case.id, "split": case.split, "category": "unscored",
-                          "reason": "The run budget ended before this case was scored on the retained definition.",
+                          "reason": "The run ended before this case was scored on the retained definition.",
                           "question": case.question} for case in cases if case.id not in scored)
     report = Report(model=model.model, status=status, stop_reason=stop,
                     scorecards=scores, selected_iteration=chosen, remaining=remaining,
@@ -218,10 +223,23 @@ def regress(definition: Definition, corpus: Corpus, old_cases: list[Case], model
             baseline: list[Result], progress: Progress = quiet) -> dict:
     results = evaluate(definition, corpus, model, old_cases, "regression", progress)
     previous = {result.case.id: result.passed for result in baseline}
+    sections: dict[str, list[Source]] = {}
+    for section in corpus.sections:
+        sections.setdefault(section.name, []).append(section)
+    source_drift = []
+    for case in old_cases:
+        for fact in case.facts:
+            found = [section.locator for section in sections.get(fact.document, [])
+                     if normalized(fact.quote) in normalized(section.text)]
+            if fact.locator not in found:
+                source_drift.append({"case_id": case.id, "document": fact.document, "old_locator": fact.locator,
+                                     "old_quote": fact.quote, "new_locators": found,
+                                     "kind": "relocated" if found else "assertion_absent"})
     return {
         "score": score(results, 0, "regression").model_dump(mode="json"),
         "regressions": [row.case.id for row in results if not row.passed and previous.get(row.case.id) is True],
         "recoveries": [row.case.id for row in results if row.passed and previous.get(row.case.id) is False],
         "uncompared": [row.case.id for row in results if row.case.id not in previous],
+        "source_drift": source_drift,
         "results": [row.model_dump(mode="json") for row in results],
     }

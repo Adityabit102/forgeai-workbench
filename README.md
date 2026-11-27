@@ -52,7 +52,7 @@ uv run forgeai regress \
   --baseline demos/shore-people/run --out forge-runs/regression.json
 ```
 
-The regression report carries the old assertions forward and identifies failed cases that previously passed, along with recoveries and cases lacking a prior result.
+The regression report carries the old assertions forward and identifies failed cases that previously passed, along with recoveries, cases lacking a prior result, and assertions that moved or disappeared from the sources.
 
 ## Recorded runs
 

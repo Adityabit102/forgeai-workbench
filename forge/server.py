@@ -126,7 +126,10 @@ def details(run_id: str, *, compact: bool = False) -> dict:
                 meta.update(state="failed", error="The server stopped before finishing. Start a new run with the same sources.")
     report = read_json(artifacts / "report.json")
     if report:
-        meta.update(state="completed", status=report["status"])
+        state = "failed" if report["status"] == "failed" else "completed"
+        meta.update(state=state, status=report["status"])
+        if state == "failed":
+            meta["error"] = report["stop_reason"]
     definition = read_json(artifacts / "agent.json")
     scores = (report or {}).get("scorecards", read_json(artifacts / "scorecards.json") or [])
     selected = (report or {}).get("selected_iteration", 0)
@@ -234,7 +237,8 @@ def work(run_id: str, approval: Approval | None = None):
         update(run_id, state="running")
         report = build(info["brief"], corpus, model, artifacts, requirements=requirement,
                        iterations=config["iterations"], progress=progress)
-        update(run_id, state="completed", status=report.status)
+        state = "failed" if report.status == "failed" else "completed"
+        update(run_id, state=state, status=report.status)
     except (OSError, ValueError, RuntimeError) as exc:
         update(run_id, state="failed", error=str(exc))
     except Exception:

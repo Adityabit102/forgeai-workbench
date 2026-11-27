@@ -135,3 +135,17 @@ def test_budget_exhaustion_still_produces_an_honest_report(material, tmp_path):
     assert report.scorecards == []
     assert not (destination / "agent.json").exists()
     assert (destination / "report.json").is_file()
+
+
+def test_model_failure_is_reported(material, tmp_path):
+    from forge.model import ModelError
+
+    class Offline(Stub):
+        def ask(self, system, data, schema, limit=500):
+            raise ModelError("Ollama unavailable.")
+
+    destination = tmp_path / "offline"
+    report = build("Field assistant. Cover service inspections.", read_corpus(material), Offline(), destination)
+    assert report.status == "failed"
+    assert report.stop_reason == "Ollama unavailable."
+    assert (destination / "report.json").is_file()
