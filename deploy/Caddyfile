@@ -1,0 +1,3 @@
+{$FORGE_HOSTNAME} {
+    reverse_proxy workbench:8000
+}
