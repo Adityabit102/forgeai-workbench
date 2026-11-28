@@ -7,8 +7,8 @@ export const emptyDraft: Draft = { brief: '', files: [], demo: null, checkpoint:
 const accepted = /\.(pdf|csv|md|markdown|txt)$/i
 const filename = (file: File) => file.webkitRelativePath || file.name
 
-export function BuildForm({ draft, setDraft, model, online, hosted, onSubmit }: {
-  draft: Draft; setDraft: (draft: Draft) => void; model: string; online: boolean; hosted: boolean; onSubmit: (id: string) => void
+export function BuildForm({ draft, setDraft, model, online, hosted, groq, onSubmit }: {
+  draft: Draft; setDraft: (draft: Draft) => void; model: string; online: boolean; hosted: boolean; groq: boolean; onSubmit: (id: string) => void
 }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -41,7 +41,7 @@ export function BuildForm({ draft, setDraft, model, online, hosted, onSubmit }: 
     if (busy) return
     if (draft.brief.trim().length < 15) { setError('Describe your agent in at least 15 characters.'); return }
     if (!files.length) { setError('Add at least one source document.'); return }
-    if (!online) { setError(`Start Ollama and pull ${model} to run the factory.`); return }
+    if (!online) { setError(groq ? 'The hosted Groq model is offline. Try again after the server reconnects.' : `Start Ollama and pull ${model} to run the factory.`); return }
     setError(''); setBusy(true)
     const data = new FormData()
     data.set('brief', draft.brief.trim())
@@ -95,7 +95,7 @@ export function BuildForm({ draft, setDraft, model, online, hosted, onSubmit }: 
       {error && <p className="notice danger" role="alert">{error}</p>}
     </div>
     <div className="form-footer">
-      <span className="local-note"><ShieldCheck size={16} /> {hosted ? 'Sources are processed on the review host.' : 'Sources stay on this machine.'}</span>
+      <span className="local-note"><ShieldCheck size={16} /> {groq ? 'Groq receives the brief and relevant source excerpts.' : hosted ? 'Sources are processed on the review host.' : 'Sources stay on this machine.'}</span>
       <button className="button primary" type="submit" disabled={busy}>{busy ? <><LoaderCircle size={16} className="spin" /> Starting…</> : <>{draft.checkpoint ? 'Start intake' : 'Run factory'} <ArrowRight size={17} /></>}</button>
     </div>
   </form>

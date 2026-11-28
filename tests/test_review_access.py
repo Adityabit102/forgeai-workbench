@@ -47,3 +47,16 @@ async def check_review_access(tmp_path):
         assert (await other.get(f"/api/runs/{run_id}/artifacts/agent.json", auth=auth)).status_code == 404
         assert (await other.post(f"/api/runs/{run_id}/chat", json={"question": "A test"}, auth=auth)).status_code == 404
         assert (await client.post("/api/runs", headers={"Origin": "https://elsewhere.test"}, auth=auth)).status_code == 403
+
+
+def test_review_can_use_checksum_without_storing_password(monkeypatch):
+    import base64
+    import hashlib
+
+    credential = base64.b64encode(b"reviewer:test-password").decode()
+    monkeypatch.setattr(server, "REVIEW_PASSWORD", "")
+    monkeypatch.setattr(server, "REVIEW_BASIC_SHA256", hashlib.sha256(credential.encode()).hexdigest())
+    assert server.review_enabled()
+    assert server.valid_review_credentials(f"Basic {credential}")
+    assert not server.valid_review_credentials(f"Bearer {credential}")
+    assert not server.valid_review_credentials("Basic unrelated")

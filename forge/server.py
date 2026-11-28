@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field
 
 from forge.corpus import MAX_BYTES, MAX_FILES, SUPPORTED, read_corpus
 from forge.factory import build, save
-from forge.model import Budget, DEFAULT_MODEL, Ollama
+from forge.model import Budget, Provider, create_model, model_name
 from forge.planning import analyze, validate_checkpoint
 from forge.runner import Runner
 from forge.schemas import Definition, Requirements
@@ -33,9 +33,15 @@ PROJECT = Path(__file__).resolve().parent.parent
 ROOT = Path(os.getenv("FORGE_RUNS", str(PROJECT / "forge-runs")))
 DEMO_ROOT = PROJECT / "demos"
 PUBLIC = PROJECT / "frontend" / "dist"
-MODEL = os.getenv("FORGE_MODEL", DEFAULT_MODEL)
+PROVIDER: Provider = "groq" if os.getenv("FORGE_PROVIDER", "ollama") == "groq" else "ollama"
+if os.getenv("FORGE_PROVIDER", PROVIDER) != PROVIDER:
+    raise ValueError("FORGE_PROVIDER must be ollama or groq.")
+MODEL = os.getenv("FORGE_MODEL", model_name(PROVIDER))
 REVIEW_PASSWORD = os.getenv("FORGE_REVIEW_PASSWORD", "")
+REVIEW_BASIC_SHA256 = os.getenv("FORGE_REVIEW_BASIC_SHA256", "").lower()
 REVIEW_KEY = os.getenv("FORGE_REVIEW_SESSION_KEY", "").encode() or secrets.token_bytes(32)
+if PROVIDER == "groq" and not (REVIEW_PASSWORD or REVIEW_BASIC_SHA256):
+    raise ValueError("Hosted inference requires a reviewer password or its Basic credential checksum.")
 REVIEW_COOKIE = "__Host-forge-review"
 REVIEW_HEADERS = {"Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow"}
 DEMOS = {
@@ -83,14 +89,27 @@ def existing_review_session(request: Request) -> str | None:
     return None
 
 
+def review_enabled() -> bool:
+    return bool(REVIEW_PASSWORD or REVIEW_BASIC_SHA256)
+
+
+def valid_review_credentials(header: str) -> bool:
+    scheme, _, supplied = header.partition(" ")
+    if scheme.lower() != "basic":
+        return False
+    encoded = supplied.encode()
+    if REVIEW_BASIC_SHA256:
+        return hmac.compare_digest(hashlib.sha256(encoded).hexdigest(), REVIEW_BASIC_SHA256)
+    expected = base64.b64encode(f"reviewer:{REVIEW_PASSWORD}".encode())
+    return hmac.compare_digest(encoded, expected)
+
+
 @app.middleware("http")
 async def local_guard(request: Request, call_next):
     review_session = None
     new_session = False
-    if REVIEW_PASSWORD:
-        expected = base64.b64encode(f"reviewer:{REVIEW_PASSWORD}".encode())
-        scheme, _, supplied = request.headers.get("authorization", "").partition(" ")
-        if scheme.lower() != "basic" or not hmac.compare_digest(supplied.encode(), expected):
+    if review_enabled():
+        if not valid_review_credentials(request.headers.get("authorization", "")):
             return Response("ForgeAI reviewer sign-in is required.", status_code=401, headers={
                 **REVIEW_HEADERS, "WWW-Authenticate": 'Basic realm="ForgeAI review", charset="UTF-8"',
             })
@@ -107,7 +126,7 @@ async def local_guard(request: Request, call_next):
     if length and length.isnumeric() and int(length) > MAX_BYTES + 250_000:
         return Response("The document set exceeds 20 MB.", status_code=413, headers=REVIEW_HEADERS)
     response = await call_next(request)
-    if REVIEW_PASSWORD:
+    if review_enabled():
         response.headers.update(REVIEW_HEADERS)
     if new_session:
         response.set_cookie(REVIEW_COOKIE, f"{review_session}.{review_signature(review_session)}",
@@ -122,6 +141,9 @@ def read_json(path: Path):
 def locations(run_id: str) -> tuple[Path, Path]:
     if run_id in DEMOS:
         folder = DEMO_ROOT / run_id
+        hosted_run = DEMO_ROOT / "groq" / run_id / "run"
+        if PROVIDER == "groq" and (hosted_run / "report.json").is_file():
+            return hosted_run, folder / "docs"
         return folder / "run", folder / "docs"
     if len(run_id) != 12 or any(c not in "0123456789abcdef" for c in run_id):
         raise HTTPException(404, "Run not found.")
@@ -193,7 +215,8 @@ def details(run_id: str, *, compact: bool = False) -> dict:
     latest = next((row for row in reversed(scores) if row["split"] == "repair" and row["iteration"] == selected), None)
     held = next((row for row in reversed(scores) if row["split"] == "holdout" and row["iteration"] == selected), None)
     common = {key: meta.get(key) for key in ("id", "title", "state", "status", "demo", "created_at", "category", "error")}
-    common.update(score=latest, holdout=held, ready=bool(definition))
+    runnable = bool(definition and definition.get("provider", "ollama") == PROVIDER)
+    common.update(score=latest, holdout=held, ready=bool(definition), runnable=runnable)
     if compact:
         return common
     cases = read_json(artifacts / "evaluations.json") or []
@@ -219,10 +242,10 @@ def details(run_id: str, *, compact: bool = False) -> dict:
 
 @app.get("/api/workspace")
 def workspace():
-    model = Ollama(MODEL)
+    model = create_model(PROVIDER, MODEL)
     try:
         return {
-            "model": MODEL, "online": model.available(), "review_mode": bool(REVIEW_PASSWORD),
+            "model": MODEL, "provider": PROVIDER, "online": model.available(), "review_mode": review_enabled(),
             "demos": [
                 {"id": key, **meta, "brief": (DEMO_ROOT / key / "brief.txt").read_text().strip(),
                  "files": [{"name": path.name, "size": path.stat().st_size}
@@ -240,7 +263,7 @@ def runs(request: Request):
     created = sorted((item for item in ROOT.glob("*/meta.json") if can_review(item.parent.name, session)),
                      key=lambda item: item.stat().st_ctime, reverse=True)
     ids = [item.parent.name for item in created[:50]] + [
-        run_id for run_id in DEMOS if (DEMO_ROOT / run_id / "run/report.json").is_file()
+        run_id for run_id in DEMOS if (locations(run_id)[0] / "report.json").is_file()
     ]
     return [details(item, compact=True) for item in ids]
 
@@ -263,7 +286,7 @@ def work(run_id: str, approval: Approval | None = None):
     artifacts, documents = locations(run_id)
     info = read_json(ROOT / run_id / "meta.json")
     config = info["settings"]
-    model = Ollama(MODEL, Budget(tokens=config["tokens"], seconds=config["seconds"]))
+    model = create_model(PROVIDER, MODEL, Budget(tokens=config["tokens"], seconds=config["seconds"]))
     progress = progress_for(run_id)
     try:
         corpus = read_corpus(documents)
@@ -321,10 +344,12 @@ async def start_run(
         raise HTTPException(422, "Select an available demo.")
     if not files and not demo:
         raise HTTPException(422, "Add at least one source document.")
-    probe = Ollama(MODEL)
+    probe = create_model(PROVIDER, MODEL)
     try:
         if not probe.available():
-            raise HTTPException(503, f"Start Ollama and run ollama pull {MODEL}.")
+            guidance = ("The hosted Groq model is offline. Check the server's Groq credentials."
+                        if PROVIDER == "groq" else f"Start Ollama and run ollama pull {MODEL}.")
+            raise HTTPException(503, guidance)
     finally:
         probe.close()
     run_id = uuid.uuid4().hex[:12]
@@ -390,7 +415,9 @@ def chat(run_id: str, body: ChatInput, request: Request):
     if not agent.is_file():
         raise HTTPException(409, "This run has no compiled agent yet.")
     definition = Definition.model_validate_json(agent.read_text())
-    model = Ollama(definition.model, Budget(seconds=55, tokens=16_000))
+    if definition.provider != PROVIDER:
+        raise HTTPException(409, "This archived agent uses a different model provider. Start a new build to chat here.")
+    model = create_model(definition.provider, definition.model, Budget(seconds=55, tokens=16_000))
     try:
         reply = Runner(definition, read_corpus(documents), model).ask(body.question)
         return reply.model_dump(exclude={"retrieved", "attempted", "validity_error"})

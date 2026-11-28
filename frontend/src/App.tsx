@@ -71,6 +71,8 @@ export function App() {
     navigate('build')
     window.setTimeout(() => document.getElementById('agent-brief')?.focus(), 0)
   }
+  const groq = workspace?.provider === 'groq'
+  const providerName = groq ? 'Groq' : 'Ollama'
   const currentRun = runs.find(run => run.id === route.id)
   const pageTitle = { build: 'Build agent', history: 'Run history', run: 'Run details', sandbox: 'Agent sandbox', guide: 'Workbench guide' }[route.page]
 
@@ -94,7 +96,7 @@ export function App() {
           })}
         </nav>
         <div className="sidebar-bottom">
-          <div className="engine"><span className="engine-icon"><Cpu size={17} /></span><div><b>Local model</b><span>{workspace?.model ?? 'Checking Ollama…'}</span></div><i className={`signal ${workspace?.online ? 'on' : ''}`} /></div>
+          <div className="engine"><span className="engine-icon"><Cpu size={17} /></span><div><b>{groq ? 'Hosted model' : 'Local model'}</b><span>{workspace?.model ?? 'Checking model…'}</span></div><i className={`signal ${workspace?.online ? 'on' : ''}`} /></div>
           <div className="side-foot"><span>FORGEAI WORKBENCH</span><span>V1.0</span></div>
         </div>
       </aside>
@@ -102,7 +104,7 @@ export function App() {
         <header className="topbar">
           <button type="button" className="icon-button mobile-open" onClick={() => setMenu(previous => !previous)} aria-label="Open navigation" aria-expanded={menu}><Menu size={21} /></button>
           <div className="crumb"><span>Workspace</span><ChevronRight size={13} /><strong>{pageTitle}</strong>{currentRun && (route.page === 'run' || route.page === 'sandbox') && <><ChevronRight size={13} /><span className="crumb-run">{currentRun.title}</span></>}</div>
-          <span className={`connection ${workspace?.online ? 'connected' : ''}`} title={workspace?.online ? workspace.model : 'Start Ollama to build or run agents'}><i className={`signal ${workspace?.online ? 'on' : ''}`} />{workspace ? (workspace.online ? 'Ollama connected' : 'Ollama offline') : 'Checking model'}</span>
+          <span className={`connection ${workspace?.online ? 'connected' : ''}`} title={workspace?.online ? workspace.model : 'Connect the model to build and run agents'}><i className={`signal ${workspace?.online ? 'on' : ''}`} />{workspace ? (`${providerName} ${workspace.online ? 'connected' : 'offline'}`) : 'Checking model'}</span>
         </header>
         <main id="main-content" tabIndex={-1} className="content">
           {loadError && <div className="notice danger" role="alert"><Activity size={17} /><span>{loadError}</span><button className="link-button" onClick={() => { void refreshWorkspace(); void refreshRuns() }}>Retry</button></div>}
@@ -115,7 +117,7 @@ export function App() {
               </div>
             </section>
             <div className="workbench-grid">
-              <BuildForm draft={draft} setDraft={setDraft} model={workspace?.model ?? "qwen2.5:3b"} online={workspace?.online ?? false} hosted={workspace?.review_mode ?? false} onSubmit={id => { void refreshRuns(); navigate('run', id) }} />
+              <BuildForm draft={draft} setDraft={setDraft} model={workspace?.model ?? "qwen2.5:3b"} online={workspace?.online ?? false} hosted={workspace?.review_mode ?? false} groq={groq} onSubmit={id => { void refreshRuns(); navigate('run', id) }} />
               <aside className="build-rail">
                 <section className="panel rail-panel">
                   <div className="rail-head"><span className="section-icon"><FolderClock size={18} /></span><div><h2>Run archive</h2><p>Open a build to inspect its evidence.</p></div></div>
@@ -138,14 +140,14 @@ export function App() {
           {route.page === 'history' && <Archive runs={runs} />}
           {route.page === 'run' && <RunView id={route.id} key={route.id} refresh={refreshRuns} />}
           {route.page === 'sandbox' && <Sandbox id={route.id} runs={runs} />}
-          {route.page === 'guide' && <Guide model={workspace?.model ?? "qwen2.5:3b"} />}
+          {route.page === 'guide' && <Guide model={workspace?.model ?? "qwen2.5:3b"} groq={groq} />}
         </main>
       </div>
     </div>
   )
 }
 
-function Guide({ model }: { model: string }) {
+function Guide({ model, groq }: { model: string; groq: boolean }) {
   return <div className="page-enter">
     <div className="page-head"><div><p className="eyebrow">WORKSPACE REFERENCE</p><h1>Workbench guide</h1><p>Build, review, and operate an agent on your own sources.</p></div><a className="button primary" href="#/build"><Plus size={17} /> New build</a></div>
     <div className="guide-grid">
@@ -155,7 +157,7 @@ function Guide({ model }: { model: string }) {
         <li><b>Review the results.</b> Repair cases guide targeted changes. Holdout cases use separate wording and never guide repairs.</li>
         <li><b>Open the sandbox.</b> Try your own queries, inspect quoted passages, or export the build artifacts for offline use.</li>
       </ol></section>
-      <section className="panel guide-panel"><h2>Start the local model</h2><p>Run Ollama on this machine and download the configured model.</p><pre>ollama pull {model}</pre><h2>Keyboard access</h2><p><kbd>Tab</kbd> moves between controls. <kbd>Esc</kbd> closes navigation. <kbd>Ctrl / ⌘ + Shift + B</kbd> opens a build.</p><h2>Source limits</h2><p>Up to 40 files, 20 MB and 45,000 extracted words per build. Run OCR on scanned PDFs before uploading.</p></section>
+      <section className="panel guide-panel"><h2>{groq ? 'Hosted model' : 'Start the local model'}</h2>{groq ? <p>Groq runs {model} and receives the brief and document excerpts needed for inference.</p> : <><p>Run Ollama on this machine and download the configured model.</p><pre>ollama pull {model}</pre></>}<h2>Keyboard access</h2><p><kbd>Tab</kbd> moves between controls. <kbd>Esc</kbd> closes navigation. <kbd>Ctrl / ⌘ + Shift + B</kbd> opens a build.</p><h2>Source limits</h2><p>Up to 40 files, 20 MB and 45,000 extracted words per build. Run OCR on scanned PDFs before uploading.</p></section>
     </div>
   </div>
 }

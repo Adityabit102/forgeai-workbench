@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class Stub:
     model = "test-double"
+    provider = "ollama"
 
     def __init__(self):
         self.budget = Budget()

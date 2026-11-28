@@ -10,7 +10,7 @@ from pydantic import TypeAdapter
 
 from forge.corpus import read_corpus
 from forge.factory import build, regress, save
-from forge.model import Budget, DEFAULT_MODEL, ModelError, Ollama
+from forge.model import Budget, ModelError, create_model
 from forge.planning import analyze, validate_checkpoint
 from forge.runner import Runner
 from forge.schemas import Case, Definition, Requirements, Result
@@ -25,7 +25,8 @@ def parser() -> argparse.ArgumentParser:
     brief.add_argument("--brief-file", type=Path)
     run.add_argument("--docs", type=Path, required=True)
     run.add_argument("--out", type=Path, required=True)
-    run.add_argument("--model", default=DEFAULT_MODEL)
+    run.add_argument("--provider", choices=("ollama", "groq"), default="ollama")
+    run.add_argument("--model")
     run.add_argument("--iterations", type=int, choices=range(4), default=3)
     run.add_argument("--seconds", type=int, default=600)
     run.add_argument("--tokens", type=int, default=180_000)
@@ -63,7 +64,7 @@ def run_build(args) -> int:
     if args.seconds < 1 or args.tokens < 500:
         raise ValueError("Use a positive time budget and at least 500 tokens.")
     corpus = read_corpus(args.docs)
-    model = Ollama(args.model, Budget(seconds=args.seconds, tokens=args.tokens))
+    model = create_model(args.provider, args.model, Budget(seconds=args.seconds, tokens=args.tokens))
     try:
         requirements = None
         if args.interview:
@@ -104,7 +105,7 @@ def main() -> int:
             return run_build(args)
         definition = Definition.model_validate_json(args.agent.read_text(encoding="utf-8"))
         corpus = read_corpus(args.docs)
-        model = Ollama(definition.model)
+        model = create_model(definition.provider, definition.model)
         try:
             if args.command == "regress":
                 old_cases = TypeAdapter(list[Case]).validate_json((args.baseline / "evaluations.json").read_text())

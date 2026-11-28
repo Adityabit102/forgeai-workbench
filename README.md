@@ -21,7 +21,7 @@ Open [the workbench](http://127.0.0.1:8000/). The archive opens the two recorded
 
 For an online review, put an HTTPS reverse proxy or tunnel in front of the loopback app. Set `FORGE_REVIEW_PASSWORD` to a strong private password and share it only with reviewers. The browser sign-in user is `reviewer`. Use a separate `FORGE_RUNS` directory for uploaded review documents. Set `FORGE_REVIEW_SESSION_KEY` to a separate random secret if sessions should survive app restarts. Keep both secrets in the host environment.
 
-For a separate cloud host, use the [Oracle Always Free deployment guide](docs/HOSTING.md).
+For cloud review hosting, use [Northflank with Groq](docs/NORTHFLANK.md) or [Oracle Always Free with Ollama](docs/HOSTING.md).
 
 Each authenticated browser has its own run history. The two fictional demonstrations are visible to every signed-in reviewer. The host runs Ollama and stores any review uploads. A temporary tunnel needs the app, Ollama, and the tunnel process running for the link to work. [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
 

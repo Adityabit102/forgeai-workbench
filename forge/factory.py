@@ -10,7 +10,7 @@ from pydantic import BaseModel
 
 from forge.corpus import Corpus, normalized
 from forge.evaluation import generate, judge, score
-from forge.model import BudgetExhausted, ModelError, Ollama
+from forge.model import BudgetExhausted, ModelError, Model
 from forge.planning import analyze, compile_definition
 from forge.runner import Runner
 from forge.schemas import Case, Change, Definition, Report, Requirements, Result, Retrieval, Score, Source
@@ -60,7 +60,7 @@ def lift(definition: Definition, failed: list[Result]) -> tuple[Definition, list
     return definition.model_copy(update={"retrieval": configs, "system_prompt": text}), changes
 
 
-def evaluate(definition: Definition, corpus: Corpus, model: Ollama, cases: list[Case],
+def evaluate(definition: Definition, corpus: Corpus, model: Model, cases: list[Case],
              stage: str, progress: Progress, publish_result=None) -> list[Result]:
     runner = Runner(definition, corpus, model)
     results = []
@@ -76,7 +76,7 @@ def evaluate(definition: Definition, corpus: Corpus, model: Ollama, cases: list[
     return results
 
 
-def build(brief: str, corpus: Corpus, model: Ollama, folder: Path, *,
+def build(brief: str, corpus: Corpus, model: Model, folder: Path, *,
           requirements: Requirements | None = None, iterations: int = 3,
           progress: Progress = quiet) -> Report:
     folder.mkdir(parents=True, exist_ok=True)
@@ -189,7 +189,7 @@ def build(brief: str, corpus: Corpus, model: Ollama, folder: Path, *,
         remaining.extend({"case_id": case.id, "split": case.split, "category": "unscored",
                           "reason": "The run ended before this case was scored on the retained definition.",
                           "question": case.question} for case in cases if case.id not in scored)
-    report = Report(model=model.model, status=status, stop_reason=stop,
+    report = Report(model=model.model, provider=model.provider, status=status, stop_reason=stop,
                     scorecards=scores, selected_iteration=chosen, remaining=remaining,
                     notes=notes, budget=model.budget.metrics())
     save(folder, "report.json", report)
@@ -200,7 +200,7 @@ def build(brief: str, corpus: Corpus, model: Ollama, folder: Path, *,
 
 def report_markdown(report: Report, requirements: Requirements | None, definition: Definition | None) -> str:
     title = definition.name if definition else "ForgeAI build"
-    lines = [f"# {title}", "", f"**Status** {report.status} · **Model** `{report.model}`",
+    lines = [f"# {title}", "", f"**Status** {report.status} · **Model** `{report.model}` ({report.provider})",
              "", report.stop_reason, "", "## Coverage", ""]
     lines.append(f"Supported: {', '.join(topic.name for topic in requirements.must_answer) or 'none'}."
                  if requirements else "Intake did not finish.")
@@ -219,7 +219,7 @@ def report_markdown(report: Report, requirements: Requirements | None, definitio
     return "\n".join(lines) + "\n"
 
 
-def regress(definition: Definition, corpus: Corpus, old_cases: list[Case], model: Ollama,
+def regress(definition: Definition, corpus: Corpus, old_cases: list[Case], model: Model,
             baseline: list[Result], progress: Progress = quiet) -> dict:
     results = evaluate(definition, corpus, model, old_cases, "regression", progress)
     previous = {result.case.id: result.passed for result in baseline}

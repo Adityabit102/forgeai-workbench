@@ -6,6 +6,7 @@ const stateName: Record<string, string> = { queued: 'Queued', inspecting: 'Inspe
 const modeName: Record<string, string> = { answerable: 'Answerable', refusal: 'Boundary', ambiguous: 'Ambiguous', cross_document: 'Cross-document' }
 const pct = (score: Score | null) => score?.total ? Math.round(score.passed / score.total * 100) : 0
 const label = (key: string) => modeName[key] ?? words(key)
+const canChat = (run: Run | null) => run?.runnable ?? run?.ready ?? false
 
 export function StatusTag({ run }: { run: Run }) {
   const key = run.status || run.state
@@ -57,8 +58,9 @@ export function RunView({ id, refresh }: { id: string; refresh: () => Promise<vo
   return <div className="page-enter">
     <a href="#/history" className="back-link"><ArrowLeft size={15} /> Run history</a>
     <div className="page-head run-head"><div><div className="run-eyebrow"><p className="eyebrow">{detail.category ? 'RECORDED DEMONSTRATION' : `RUN ${detail.id.toUpperCase()}`}</p><StatusTag run={detail} /></div><h1>{detail.title}</h1><p>{detail.requirements?.scope ?? 'Inspecting the requested scope and source documents.'}</p></div>
-      {detail.ready && <div className="head-actions"><a className="button neutral" href={runUrl(id, 'archive')}><Download size={16} /> Export</a><a className="button primary" href={`#/sandbox/${id}`}><FlaskConical size={17} /> Open agent</a></div>}
+      {detail.ready && <div className="head-actions"><a className="button neutral" href={runUrl(id, 'archive')}><Download size={16} /> Export</a>{canChat(detail) && <a className="button primary" href={`#/sandbox/${id}`}><FlaskConical size={17} /> Open agent</a>}</div>}
     </div>
+    {detail.ready && !canChat(detail) && <div className="notice warning"><AlertCircle size={16} /> This run was recorded with {detail.definition?.model}. Start a new build to chat with an agent on this host. <a href="#/build">Build agent</a></div>}
     {detail.state === 'failed' && <div className="notice danger" role="alert"><AlertCircle size={20} />{detail.error || 'This build ended before results could be generated.'} <a href="#/build">Start a new build</a></div>}
     {isActive(detail.state) && <ProgressView detail={detail} />}
     {detail.state === 'review' && detail.requirements && <Checkpoint detail={detail} onApprove={() => { setDetail({ ...detail, state: 'queued' }); setVersion(previous => previous + 1) }} />}
@@ -191,7 +193,7 @@ function Artifacts({ detail }: { detail: Detail }) {
 
 type Turn = { id: number; question: string; reply?: Reply; error?: string }
 export function Sandbox({ id, runs }: { id: string; runs: Run[] }) {
-  const current = id || runs.find(run => run.ready)?.id || ''
+  const current = id || runs.find(canChat)?.id || ''
   return <SandboxAgent key={current} id={current} runs={runs} />
 }
 
@@ -217,7 +219,7 @@ function SandboxAgent({ id, runs }: { id: string; runs: Run[] }) {
 
   const send = async (value: string, retryId?: number) => {
     const asked = value.trim()
-    if (!asked || !detail?.ready || busy) return
+    if (!asked || !canChat(detail) || busy) return
     setBusy(true)
     if (retryId === undefined) setQuestion('')
     const turn = { id: retryId ?? ++nextTurn.current, question: asked }
@@ -230,22 +232,22 @@ function SandboxAgent({ id, runs }: { id: string; runs: Run[] }) {
     window.setTimeout(() => input.current?.focus(), 0)
   }
 
-  const suggestions = detail?.cases.filter(row => row.case.kind === 'answerable' && row.result?.passed).slice(0, 2).map(row => row.case.question) ?? []
-  const tools = detail?.definition?.tools ?? []
+  const suggestions = detail && canChat(detail) ? detail.cases.filter(row => row.case.kind === 'answerable' && row.result?.passed).slice(0, 2).map(row => row.case.question) : []
+  const tools = detail && canChat(detail) ? detail.definition?.tools ?? [] : []
   return <div className="page-enter">
-    <div className="page-head"><div><p className="eyebrow">AGENT RUNTIME</p><h1>Agent sandbox</h1><p>Ask a generated agent a question and check the passages it uses.</p></div>{detail?.ready && <a className="button neutral" href={`#/run/${id}`}><FileText size={16} /> View run</a>}</div>
+    <div className="page-head"><div><p className="eyebrow">AGENT RUNTIME</p><h1>Agent sandbox</h1><p>Ask a generated agent a question and check the passages it uses.</p></div>{canChat(detail) && <a className="button neutral" href={`#/run/${id}`}><FileText size={16} /> View run</a>}</div>
     {error && <p className="notice danger" role="alert">{error}</p>}
     <section className="panel sandbox">
       <div className="panel-head sandbox-head"><span className="section-icon"><FlaskConical size={19} /></span><div><h2>{detail?.title ?? 'Select a generated agent'}</h2><p>{detail?.definition?.model ?? 'Choose a compiled run from the menu.'}</p></div>
         <select aria-label="Select generated agent" value={id} onChange={event => { window.location.hash = `/sandbox/${event.target.value}` }}>
           {!id && <option value="">Select an agent</option>}
-          {id && !runs.some(run => run.id === id && run.ready) && <option value={id}>{detail?.title ?? id}</option>}
-          {runs.filter(run => run.ready).map(run => <option key={run.id} value={run.id}>{run.title}</option>)}
+          {id && !runs.some(run => run.id === id && canChat(run)) && <option value={id}>{detail?.title ?? id}</option>}
+          {runs.filter(canChat).map(run => <option key={run.id} value={run.id}>{run.title}</option>)}
         </select>
       </div>
       <div className="chat-area" aria-label="Conversation" aria-live="polite">
-        {!turns.length && <div className="chat-empty"><span className="section-icon"><MessageSquare size={25} /></span><h3>{detail?.ready ? 'Start with a question' : 'No agent loaded'}</h3><p>{detail?.ready ? 'Answers carry exact source passages when the documents support them.' : 'Build an agent first, or choose a recorded run.'}</p>
-          {!detail?.ready && !id && <a className="button neutral" href="#/build"><Plus size={16} /> New build</a>}
+        {!turns.length && <div className="chat-empty"><span className="section-icon"><MessageSquare size={25} /></span><h3>{canChat(detail) ? 'Start with a question' : 'No agent loaded'}</h3><p>{canChat(detail) ? 'Answers carry exact source passages when the documents support them.' : 'Build an agent first, or choose a recorded run.'}</p>
+          {!canChat(detail) && <a className="button neutral" href="#/build"><Plus size={16} /> New build</a>}
           <div className="suggestions">{suggestions.map(item => <button className="suggestion" type="button" key={item} onClick={() => void send(item)}>{item} <ArrowRight size={15} /></button>)}</div>
         </div>}
         {turns.map(turn => <article className="turn" key={turn.id}><div className="bubble user-bubble">{turn.question}</div>
@@ -261,7 +263,7 @@ function SandboxAgent({ id, runs }: { id: string; runs: Run[] }) {
           const patterns: Record<string, string> = { csv_lookup: '/lookup ', calculator: '/calc ', current_date: '/date', weather: '/weather ' }
           return <button type="button" disabled={busy} key={tool} onClick={() => { setQuestion(patterns[tool] ?? ''); input.current?.focus() }}>{words(tool)}</button>
         })}</div>}
-        <div><input ref={input} aria-label="Ask a question" placeholder="Ask a question about the sources…" maxLength={1200} value={question} onChange={event => setQuestion(event.target.value)} disabled={!detail?.ready} /><button className="button primary" type="submit" disabled={busy || !question.trim() || !detail?.ready} aria-label="Send question"><ArrowUp size={20} /></button></div>
+        <div><input ref={input} aria-label="Ask a question" placeholder="Ask a question about the sources…" maxLength={1200} value={question} onChange={event => setQuestion(event.target.value)} disabled={!canChat(detail)} /><button className="button primary" type="submit" disabled={busy || !question.trim() || !canChat(detail)} aria-label="Send question"><ArrowUp size={20} /></button></div>
       </form>
     </section>
   </div>

@@ -3,7 +3,7 @@
 import re
 
 from forge.corpus import Corpus, Index, clean, normalized, terms
-from forge.model import InvalidOutput, Ollama, prompt
+from forge.model import InvalidOutput, Model, prompt
 from forge.registry import execute
 from forge.schemas import AgentDecision, Citation, Definition, Quote, Reply
 
@@ -12,7 +12,7 @@ CLARIFY = "Which specific topic, item or rule do you mean?"
 
 
 class Runner:
-    def __init__(self, definition: Definition, corpus: Corpus, model: Ollama):
+    def __init__(self, definition: Definition, corpus: Corpus, model: Model):
         if corpus.digest != definition.requirements.corpus_digest:
             raise ValueError("The source files differ from the definition. Restore the originals or run the factory again.")
         self.definition = definition

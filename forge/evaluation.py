@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from pydantic import Field
 
 from forge.corpus import Corpus, facts_from, matches, normalized, terms
-from forge.model import InvalidOutput, Ollama, prompt
+from forge.model import InvalidOutput, Model, prompt
 from forge.schemas import Case, Fact, Reply, Requirements, Result, Score, StrictModel
 
 
@@ -65,7 +65,7 @@ def order_facts(pool: list[Fact]) -> list[Fact]:
     return ordered
 
 
-def generate(corpus: Corpus, requirements: Requirements, model: Ollama) -> tuple[list[Case], list[str]]:
+def generate(corpus: Corpus, requirements: Requirements, model: Model) -> tuple[list[Case], list[str]]:
     facts = order_facts(fact_pool(corpus, requirements))
     cases, notes = [], []
     seen: set[str] = set()
@@ -103,7 +103,7 @@ def generate(corpus: Corpus, requirements: Requirements, model: Ollama) -> tuple
         if normalized(question) in seen:
             question = f"Which rule applies to {label} ({fact.locator} of {fact.document})?"
         add("answerable", question, "answer", [fact], "holdout" if i >= 9 else "repair",
-            "local model wording / verified source fact" if valid else "source-derived wording")
+            "model wording / verified source fact" if valid else "source-derived wording")
     doc_count = len({fact.document for fact in facts})
     pairs = []
     for i in range(min(5, len(facts))):

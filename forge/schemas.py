@@ -72,6 +72,7 @@ class Definition(StrictModel):
     output_contract: OutputContract = Field(default_factory=OutputContract)
     requirements: Requirements
     model: str
+    provider: Literal["ollama", "groq"] = "ollama"
 
 
 class Quote(StrictModel):
@@ -147,6 +148,7 @@ class Change(StrictModel):
 
 class Report(StrictModel):
     model: str
+    provider: Literal["ollama", "groq"] = "ollama"
     status: Literal["passed", "limited", "blocked", "budget", "failed"]
     stop_reason: str
     scorecards: list[Score]

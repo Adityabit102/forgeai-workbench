@@ -6,7 +6,7 @@ from collections import Counter
 from pydantic import Field
 
 from forge.corpus import Corpus, Index, clean, normalized, terms
-from forge.model import InvalidOutput, Ollama, prompt
+from forge.model import InvalidOutput, Model, prompt
 from forge.schemas import Chunking, Definition, Requirements, Retrieval, Source, StrictModel, ToolName, Topic
 
 TOOL_SIGNALS: dict[ToolName, str] = {
@@ -90,7 +90,7 @@ def lexical_support(topic: str, index: Index, candidate: Source | None, quote: s
     return evidence[:2]
 
 
-def analyze(corpus: Corpus, brief: str, model: Ollama, answers: list[str] | None = None) -> Requirements:
+def analyze(corpus: Corpus, brief: str, model: Model, answers: list[str] | None = None) -> Requirements:
     answers = answers or []
     index = Index(corpus.chunks(Chunking()))
     samples = corpus_samples(corpus, brief + " " + " ".join(answers), index)
@@ -174,7 +174,7 @@ def validate_checkpoint(proposal: Requirements, previous: Requirements, corpus: 
     })
 
 
-def compile_definition(requirements: Requirements, model: Ollama) -> Definition:
+def compile_definition(requirements: Requirements, model: Model) -> Definition:
     supported = [topic.name for topic in requirements.must_answer]
     try:
         draft = model.ask(prompt("definition"), {
@@ -192,5 +192,5 @@ def compile_definition(requirements: Requirements, model: Ollama) -> Definition:
     return Definition(
         name=clean(draft.name)[:80] or "Document assistant",
         system_prompt=f"{boundaries}\n{draft.system_prompt[:1600]}",
-        tools=requirements.requested_tools, requirements=requirements, model=model.model,
+        tools=requirements.requested_tools, requirements=requirements, model=model.model, provider=model.provider,
     )
