@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 
 test('build form, archive filters, evidence and ZIP export use real API data', async ({ page }) => {
   const errors: string[] = []
@@ -48,7 +50,7 @@ test('mobile navigation, keyboard focus and content fit the viewport', async ({ 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
 
-test('pipeline preview and source controls respond to keyboard and pointer input', async ({ page }) => {
+test('pipeline preview and source controls respond to keyboard and pointer input', async ({ page }, testInfo) => {
   await page.goto('/')
   await page.getByRole('link', { name: 'Start a build' }).click()
   await expect(page.getByLabel('Agent brief')).toBeFocused()
@@ -72,7 +74,21 @@ test('pipeline preview and source controls respond to keyboard and pointer input
 
   const folder = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Browse folder' }).click()
-  expect(await (await folder).element().getAttribute('webkitdirectory')).toBe('')
+  const folderChooser = await folder
+  const folderPath = testInfo.outputPath('sample-sources')
+  await mkdir(folderPath, { recursive: true })
+  await writeFile(join(folderPath, 'folder-policy.md'), 'Leave requests go to the team lead.')
+  await folderChooser.setFiles(folderPath)
+  await expect(page.getByText('sample-sources/folder-policy.md', { exact: true })).toBeVisible()
+
+  const dropped = await page.evaluateHandle(() => {
+    const files = new DataTransfer()
+    files.items.add(new File(['A source dropped into the workbench.'], 'drop.txt', { type: 'text/plain' }))
+    return files
+  })
+  await page.getByRole('group', { name: 'Source documents' }).dispatchEvent('drop', { dataTransfer: dropped })
+  await expect(page.getByText('drop.txt', { exact: true })).toBeVisible()
+  await dropped.dispose()
 })
 
 test('sandbox issues live source, tool and refusal responses', async ({ page }) => {

@@ -1,7 +1,9 @@
 # Submission details
 
 - GitHub assignment repository · [Adityabit102/forgeai-workbench](https://github.com/Adityabit102/forgeai-workbench)
-- Video · [ForgeAI walkthrough and captions](https://github.com/Adityabit102/forgeai-workbench/releases/tag/v1.0.0) · 3 minutes 26 seconds
+- Video · [Redesigned ForgeAI walkthrough](https://github.com/Adityabit102/forgeai-workbench/releases/download/v1.0.0/ForgeAI-demo.mp4) · 3 minutes 6 seconds
+- [Voice-over-ready edit, timed script, and captions](https://github.com/Adityabit102/forgeai-workbench/releases/tag/v1.0.0)
+- Hosted app · [Private Hugging Face Space](https://huggingface.co/spaces/adityabit102/forgeai-workbench)
 - Recorded evidence · [Shore people](../demos/shore-people/run/REPORT.md) and [Fleet spares](../demos/fleet-spares/run/REPORT.md)
 - [Ocean AI Assignment Submission form](https://forms.gle/mvuKZE3trChmK1EM9)
 
