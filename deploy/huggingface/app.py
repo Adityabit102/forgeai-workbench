@@ -73,9 +73,9 @@ choices = [(demo["title"], key) for key, demo in DEMOS.items()]
 with gr.Blocks(title="ForgeAI evidence viewer") as evidence:
     gr.Markdown(
         "# Inspect a recorded ForgeAI run\n\n"
-        "Choose a fictional demo to see its coverage, evaluation scores, and remaining issues. "
-        "[Open the full workbench](/) to build and chat on Groq."
+        "Choose a fictional demo to see its coverage, evaluation scores, and remaining issues."
     )
+    gr.HTML('<p><a href="/" target="_self">Open the full workbench</a> to build and chat on Groq.</p>')
     sample = gr.Dropdown(choices=choices, value=choices[0][1], label="Recorded run")
     inspect = gr.Button("Inspect evaluation", variant="primary")
     report = gr.JSON(label="Evaluation evidence")
