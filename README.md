@@ -1,8 +1,12 @@
 # ForgeAI Workbench
 
+**[Watch the 5:20 walkthrough](https://drive.google.com/file/d/1gQ0FcUcgqscQLVVujctwYg0gQdm9M8lw/view?usp=sharing)** · **[Open the hosted app](https://adityabit102-forgeai-review.hf.space/)**
+
+In the hosted app, select **Autofill reviewer credentials**, then **Sign in**.
+
 ForgeAI takes an agent brief and a folder of documents, verifies the requested scope, then builds, evaluates, and repairs a runnable agent. Each build saves the evidence behind its result, including the cases the retained agent still fails.
 
-[Open the reviewer workbench](https://adityabit102-forgeai-review.hf.space/) · [Animated walkthrough, narration script, and captions](https://github.com/Adityabit102/forgeai-workbench/releases/tag/v1.0.0) · [Delivery checklist](docs/PLAN.md) · [Architecture and verification](docs/VERIFICATION.md)
+[Walkthrough script and captions](https://github.com/Adityabit102/forgeai-workbench/releases/tag/v1.0.0) · [Delivery checklist](docs/PLAN.md) · [Architecture and verification](docs/VERIFICATION.md)
 
 ## Run locally
 
