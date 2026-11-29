@@ -1,4 +1,5 @@
 import { Sign } from './Marks'
+import { EvidenceDepth } from './WorkbenchDepth'
 
 const buildStages = [
   { title: 'Intake', summary: 'Read the brief against the source material. Flag requests that the documents cannot support.', label: 'SOURCE', headline: 'Hybrid work policy', note: 'Page 1 · §3', lines: ['Eligible shore staff', 'Up to two remote workdays a week'], result: 'Supported by the source' },
@@ -10,6 +11,7 @@ const buildStages = [
 export function EvidenceSheet({ active }: { active: number }) {
   const stage = buildStages[active]
   return <div className="evidence-illustration" aria-hidden="true">
+    <EvidenceDepth active={active} />
     <div className="register-marks"><i /><i /><i /><i /></div>
     <div className="sheet-perspective">
       <div className="sheet-backing" />

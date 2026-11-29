@@ -1,0 +1,154 @@
+.evidence-illustration {
+  background: radial-gradient(ellipse at 65% 58%, #164e5e, #0b2e43 68%);
+}
+
+.evidence-depth {
+  position: absolute;
+  inset: 0;
+  perspective: 710px;
+  perspective-origin: 62% 38%;
+  pointer-events: none;
+}
+
+.depth-field {
+  position: absolute;
+  top: 27%;
+  left: -10%;
+  width: 116%;
+  height: 88%;
+  transform: rotateX(51deg) rotateZ(-25deg);
+  transform-style: preserve-3d;
+  animation: evidence-field 13s ease-in-out infinite alternate;
+}
+
+.depth-grid {
+  position: absolute;
+  inset: 0;
+  border: 1px solid #7c988572;
+  background-image: linear-gradient(90deg, #9fcabc33 1px, transparent 1px),
+    linear-gradient(#9fcabc33 1px, transparent 1px);
+  background-size: 23px 23px;
+  mask-image: radial-gradient(ellipse at 59% 66%, #000 43%, transparent 74%);
+}
+
+.depth-rail {
+  position: absolute;
+  top: 70%;
+  left: 12%;
+  right: 8%;
+  height: 12px;
+  border-block: 1px solid #b5d0bd9c;
+  background: #7c988528;
+  transform: translateZ(11px);
+  transform-style: preserve-3d;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.depth-rail::before {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 9px;
+  border: 1px solid #568d8257;
+  background: #09243899;
+  transform: rotateX(-90deg);
+  transform-origin: top;
+}
+
+.depth-station {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  color: #8ab7ad;
+  background: #194d5e;
+  border: 1px solid currentColor;
+  box-shadow: 0 0 0 4px #8ab7ad2b;
+  transform: rotateZ(45deg) translateZ(5px);
+  transition: color .3s, background .3s, transform .55s var(--motion), box-shadow .4s;
+}
+
+.depth-station.current {
+  color: var(--accent);
+  background: #b5b682;
+  box-shadow: 0 0 0 5px #fedc9733, 0 0 25px #fedc9780;
+  transform: rotateZ(45deg) translateZ(21px);
+}
+
+.depth-station::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid currentColor;
+  transform: translateZ(4px);
+}
+
+.depth-trace {
+  position: absolute;
+  left: 0;
+  width: 17%;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #fedc97);
+  border-radius: 9px;
+  box-shadow: 4px 0 14px #fedc9780;
+  transform: translateZ(7px);
+  animation: evidence-trace 4.8s linear infinite;
+}
+
+.evidence-illustration .sheet-perspective {
+  width: clamp(165px, 73%, 338px);
+  translate: -9% 0;
+  animation: evidence-folio 8s ease-in-out infinite alternate;
+}
+
+.evidence-illustration .sheet-inner { padding: clamp(9px, 1.6vw, 22px); }
+.evidence-illustration .sheet-inner strong { font-size: clamp(18px, 2vw, 29px); }
+
+@keyframes evidence-field {
+  to { transform: rotateX(56deg) rotateZ(-20deg) translateY(-9px); }
+}
+
+@keyframes evidence-trace {
+  0% { left: 0; opacity: 0; }
+  13%, 74% { opacity: .94; }
+  100% { left: 83%; opacity: 0; }
+}
+
+@keyframes evidence-folio {
+  from { transform: translate3d(0, 2px, 0) rotateZ(-.65deg); }
+  to { transform: translate3d(0, -4px, 0) rotateZ(.65deg); }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .shell [data-pointer-depth] {
+    transform: perspective(680px) translate3d(0, var(--pointer-lift, 0), var(--pointer-z, 0))
+      rotateX(var(--pointer-rx, 0deg)) rotateY(var(--pointer-ry, 0deg));
+    transition: transform .24s var(--motion), background-color .2s ease, border-color .2s ease,
+      color .2s ease, box-shadow .24s var(--motion);
+  }
+
+  .shell [data-pointer-depth]:hover:not(:disabled):not([aria-disabled=true]) {
+    --pointer-lift: -2px;
+    --pointer-z: 13px;
+    box-shadow: 0 4px 0 #143d4833, 0 7px 13px #143d4826;
+  }
+
+  .shell [data-pointer-depth]:active:not(:disabled):not([aria-disabled=true]) {
+    --pointer-lift: 1px;
+    --pointer-z: 1px;
+    box-shadow: 0 1px 0 #143d4826;
+  }
+
+  .workflow-step[data-pointer-depth]:hover { z-index: 1; }
+}
+
+@media (max-width: 740px) {
+  .evidence-illustration .sheet-perspective { translate: -3% -1%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .depth-field, .evidence-illustration .sheet-perspective { animation: none; }
+  .depth-trace { display: none; }
+  .depth-station { transition: none; }
+}

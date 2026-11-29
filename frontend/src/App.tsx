@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Sign } from './Marks'
 import { api, type Demo, type Run, type Workspace } from './api'
 import { BuildForm, type Draft, emptyDraft } from './BuildForm'
 import { Archive, RunView, Sandbox, StatusTag } from './RunView'
 import { EvidenceSheet, WorkflowPreview } from './Workflow'
 import { ReviewOpening } from './ReviewOpening'
+import { bindPointerDepth } from './WorkbenchDepth'
 
 type Route = { page: 'build' | 'history' | 'run' | 'sandbox' | 'guide'; id: string }
 
@@ -35,6 +36,11 @@ export function App({ entering }: { entering: boolean }) {
   const [menu, setMenu] = useState(false)
   const [highlightedStage, setHighlightedStage] = useState<number>()
   const [opening, setOpening] = useState(entering)
+  const shell = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!opening && shell.current) return bindPointerDepth(shell.current)
+  }, [opening])
 
   const refreshRuns = useCallback(async () => {
     try { setRuns(await api<Run[]>('/runs')); setRunsError('') }
@@ -106,7 +112,7 @@ export function App({ entering }: { entering: boolean }) {
   if (opening) return <ReviewOpening phase="workbench" />
 
   return (
-    <div className="shell">
+    <div className="shell" ref={shell}>
       <a className="skip" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById('main-content')?.focus() }}>Skip to workspace</a>
       {menu && <button className="mobile-scrim" aria-label="Close navigation" onClick={() => setMenu(false)} />}
       <aside className={`sidebar ${menu ? 'sidebar-open' : ''}`}>
