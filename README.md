@@ -1,6 +1,6 @@
 # ForgeAI Workbench
 
-**[Watch the 5:20 walkthrough](https://drive.google.com/file/d/1gQ0FcUcgqscQLVVujctwYg0gQdm9M8lw/view?usp=sharing)** · **[Open the hosted app](https://adityabit102-forgeai-review.hf.space/)**
+**[Walkthrough Video](https://drive.google.com/file/d/1gQ0FcUcgqscQLVVujctwYg0gQdm9M8lw/view?usp=sharing)** · **[Hosted app](https://adityabit102-forgeai-review.hf.space/)**
 
 In the hosted app, select **Autofill reviewer credentials**, then **Sign in**.
 
