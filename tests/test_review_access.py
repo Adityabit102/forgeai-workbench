@@ -60,3 +60,17 @@ def test_review_can_use_checksum_without_storing_password(monkeypatch):
     assert server.valid_review_credentials(f"Basic {credential}")
     assert not server.valid_review_credentials(f"Bearer {credential}")
     assert not server.valid_review_credentials("Basic unrelated")
+
+
+def test_reviewer_autofill_requires_a_matching_opt_in(monkeypatch, tmp_path):
+    (tmp_path / "index.html").write_text('<div id="root"></div>', encoding="utf-8")
+    monkeypatch.setattr(server, "PUBLIC", tmp_path)
+    monkeypatch.setattr(server, "REVIEW_BASIC_SHA256", "")
+    monkeypatch.setattr(server, "REVIEW_PASSWORD", 'test-"password"')
+
+    for value in ("", "incorrect"):
+        monkeypatch.setattr(server, "REVIEW_AUTOFILL_PASSWORD", value)
+        assert b"data-review-autofill" not in server.review_login_page().body
+
+    monkeypatch.setattr(server, "REVIEW_AUTOFILL_PASSWORD", 'test-"password"')
+    assert b'data-review-autofill="test-&quot;password&quot;"' in server.review_login_page().body

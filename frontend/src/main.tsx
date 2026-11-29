@@ -12,5 +12,6 @@ import { ReviewLogin } from './ReviewLogin'
 
 const root = document.getElementById('root')!
 const review = root.dataset.review
+const autofillPassword = root.dataset.reviewAutofill
 const entering = new URLSearchParams(window.location.search).get('opening') === '1'
-createRoot(root).render(<StrictMode>{review ? <ReviewLogin invalid={review === 'invalid'} /> : <App entering={entering} />}</StrictMode>)
+createRoot(root).render(<StrictMode>{review ? <ReviewLogin invalid={review === 'invalid'} autofillPassword={autofillPassword} /> : <App entering={entering} />}</StrictMode>)

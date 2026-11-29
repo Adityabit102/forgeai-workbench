@@ -232,6 +232,14 @@ blockquote { border-radius: 0; background: #e8eee1; }
 .review-password-field input { padding-right: 68px; }
 .review-eye { position: absolute; inset: 6px 5px auto auto; height: 34px; padding: 0 8px; border: 0; border-left: 1px solid #bbc8b9; color: #315d67; background: transparent; font: 500 11px var(--mono); }
 .review-eye:hover { background: #e7eee4; }
+.review-autofill {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; min-height: 41px; margin: 0 0 17px; padding: 0 11px;
+  border: 1px solid #a0b5a4; background: #e9eee0; color: #17454b;
+  text-align: left; font-size: 13px; font-weight: 780;
+  transition: background-color .2s ease, border-color .2s ease;
+}
+.review-autofill:hover { background: #dce9dd; border-color: #627f71; }
 .review-submit { min-height: 49px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 13px; width: 100%; background: #033f63; border: 1px solid #033f63; color: #fff; font-weight: 800; transition: background .2s ease, box-shadow .2s ease; }
 .review-error { color: #832e2a; background: #faeee6; padding: 9px 10px; font-size: 12px; line-height: 1.5; border-left: 2px solid #893631; margin: 0 0 12px; }
 

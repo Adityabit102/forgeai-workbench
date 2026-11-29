@@ -14,6 +14,7 @@ import uuid
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from html import escape
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlparse
 
@@ -41,6 +42,7 @@ REVIEW_PASSWORD = os.getenv("FORGE_REVIEW_PASSWORD", "")
 REVIEW_BASIC_SHA256 = os.getenv("FORGE_REVIEW_BASIC_SHA256", "").lower()
 REVIEW_KEY = os.getenv("FORGE_REVIEW_SESSION_KEY", "").encode() or secrets.token_bytes(32)
 REVIEW_FORM = os.getenv("FORGE_REVIEW_FORM_LOGIN") == "1"
+REVIEW_AUTOFILL_PASSWORD = os.getenv("FORGE_REVIEW_AUTOFILL_PASSWORD", "")
 if PROVIDER == "groq" and not (REVIEW_PASSWORD or REVIEW_BASIC_SHA256):
     raise ValueError("Hosted inference requires a reviewer password or its Basic credential checksum.")
 REVIEW_COOKIE = "__Host-forge-review"
@@ -154,9 +156,14 @@ def review_login_page(error: bool = False) -> HTMLResponse:
     if not index.is_file():
         return HTMLResponse("Build the frontend before starting reviewer sign-in.", status_code=503)
     mode = "invalid" if error else "login"
+    autofill_field = ""
+    if REVIEW_AUTOFILL_PASSWORD:
+        basic = base64.b64encode(f"reviewer:{REVIEW_AUTOFILL_PASSWORD}".encode()).decode()
+        if valid_review_credentials(f"Basic {basic}"):
+            autofill_field = f' data-review-autofill="{escape(REVIEW_AUTOFILL_PASSWORD)}"'
     markup = index.read_text(encoding="utf-8").replace(
         '<div id="root"></div>',
-        f'<div id="root" data-review="{mode}"></div>'
+        f'<div id="root" data-review="{mode}"{autofill_field}></div>'
         '<noscript>Enable JavaScript to sign in to ForgeAI.</noscript>',
     )
     markup = markup.replace("<title>ForgeAI Workbench</title>", "<title>Reviewer sign-in · ForgeAI</title>")
