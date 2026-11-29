@@ -21,6 +21,7 @@ with ZipFile(space_root / "forgeai.zip") as files:
 sys.path.insert(0, str(source_root))
 os.environ.setdefault("FORGE_PROVIDER", "groq")
 os.environ.setdefault("FORGE_RUNS", str(source_root / "runs"))
+os.environ.setdefault("FORGE_REVIEW_FORM_LOGIN", "1")
 
 from forge.server import DEMOS, app, details  # noqa: E402
 
@@ -93,4 +94,5 @@ app = gr.mount_gradio_app(
 if __name__ == "__main__":
     port_variable = "GRADIO_SERVER_PORT" if "SPACE_ID" in os.environ else "PORT"
     port = int(os.getenv(port_variable, "7860"))
-    uvicorn.run(app, host="0.0.0.0", port=port)
+    # Hugging Face signs private iframe URLs. Do not record their query strings.
+    uvicorn.run(app, host="0.0.0.0", port=port, access_log=False)

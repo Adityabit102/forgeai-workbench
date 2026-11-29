@@ -18,7 +18,7 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import urlparse
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -40,9 +40,11 @@ MODEL = os.getenv("FORGE_MODEL", model_name(PROVIDER))
 REVIEW_PASSWORD = os.getenv("FORGE_REVIEW_PASSWORD", "")
 REVIEW_BASIC_SHA256 = os.getenv("FORGE_REVIEW_BASIC_SHA256", "").lower()
 REVIEW_KEY = os.getenv("FORGE_REVIEW_SESSION_KEY", "").encode() or secrets.token_bytes(32)
+REVIEW_FORM = os.getenv("FORGE_REVIEW_FORM_LOGIN") == "1"
 if PROVIDER == "groq" and not (REVIEW_PASSWORD or REVIEW_BASIC_SHA256):
     raise ValueError("Hosted inference requires a reviewer password or its Basic credential checksum.")
 REVIEW_COOKIE = "__Host-forge-review"
+REVIEW_LOGIN = "/review-login"
 REVIEW_HEADERS = {"Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow"}
 DEMOS = {
     "shore-people": {"title": "Shore people policy", "category": "People operations",
@@ -104,20 +106,16 @@ def valid_review_credentials(header: str) -> bool:
     return hmac.compare_digest(encoded, expected)
 
 
+def set_review_cookie(response: Response, session: str) -> None:
+    response.set_cookie(REVIEW_COOKIE, f"{session}.{review_signature(session)}",
+                        secure=True, httponly=True, samesite="none" if REVIEW_FORM else "lax", max_age=7 * 86400)
+    if REVIEW_FORM:
+        # The Space is embedded cross-site in the Hugging Face Hub.
+        response.headers["set-cookie"] += "; Partitioned"
+
+
 @app.middleware("http")
 async def local_guard(request: Request, call_next):
-    review_session = None
-    new_session = False
-    if review_enabled():
-        if not valid_review_credentials(request.headers.get("authorization", "")):
-            return Response("ForgeAI reviewer sign-in is required.", status_code=401, headers={
-                **REVIEW_HEADERS, "WWW-Authenticate": 'Basic realm="ForgeAI review", charset="UTF-8"',
-            })
-        review_session = existing_review_session(request)
-        if review_session is None:
-            review_session = secrets.token_hex(16)
-            new_session = True
-    request.state.review_session = review_session
     if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
         origin = request.headers.get("origin")
         if origin and urlparse(origin).netloc != request.headers.get("host"):
@@ -125,13 +123,65 @@ async def local_guard(request: Request, call_next):
     length = request.headers.get("content-length")
     if length and length.isnumeric() and int(length) > MAX_BYTES + 250_000:
         return Response("The document set exceeds 20 MB.", status_code=413, headers=REVIEW_HEADERS)
+    review_session = None
+    new_session = False
+    login_request = REVIEW_FORM and request.url.path == REVIEW_LOGIN
+    if review_enabled() and not login_request:
+        review_session = existing_review_session(request)
+        if not ((REVIEW_FORM and review_session) or valid_review_credentials(request.headers.get("authorization", ""))):
+            if REVIEW_FORM and request.method == "GET" and "text/html" in request.headers.get("accept", ""):
+                return RedirectResponse(REVIEW_LOGIN, status_code=303, headers=REVIEW_HEADERS)
+            headers = dict(REVIEW_HEADERS)
+            if not REVIEW_FORM:
+                headers["WWW-Authenticate"] = 'Basic realm="ForgeAI review", charset="UTF-8"'
+            return Response("ForgeAI reviewer sign-in is required.", status_code=401, headers=headers)
+        if review_session is None:
+            review_session = secrets.token_hex(16)
+            new_session = True
+    request.state.review_session = review_session
     response = await call_next(request)
     if review_enabled():
         response.headers.update(REVIEW_HEADERS)
     if new_session:
-        response.set_cookie(REVIEW_COOKIE, f"{review_session}.{review_signature(review_session)}",
-                            secure=True, httponly=True, samesite="lax", max_age=7 * 86400)
+        set_review_cookie(response, review_session)
     return response
+
+
+def review_login_page(error: bool = False) -> HTMLResponse:
+    message = '<p role="alert">The username or password was incorrect.</p>' if error else ""
+    return HTMLResponse(f"""<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ForgeAI reviewer sign-in</title>
+<style>
+  *{{box-sizing:border-box}}body{{margin:0;display:grid;place-items:center;min-height:100vh;padding:24px;
+  background:#eef2ec;color:#123547;font:1rem system-ui,sans-serif}}
+  main{{background:#fff;width:min(100%,410px);padding:32px;border:1px solid #b9c9bd;border-radius:18px}}
+  h1{{margin:0 0 10px;font-size:1.8rem}}p{{line-height:1.5;margin:0 0 24px}}
+  label{{display:block;font-weight:650;margin-bottom:5px}}input,button{{width:100%;border-radius:8px;font:inherit}}
+  input{{padding:10px;margin:0 0 16px;border:1px solid #7c9885}}button{{padding:11px;border:0;
+  background:#033f63;color:#fff;cursor:pointer;font-weight:700}}[role=alert]{{color:#9a2d2d}}
+  :focus-visible{{outline:3px solid #28666e;outline-offset:3px}}
+</style>
+<main><h1>ForgeAI Workbench</h1><p>Sign in with your reviewer credentials.</p>{message}
+<form method="post" action="{REVIEW_LOGIN}">
+<label for="user">Username</label><input id="user" name="username" value="reviewer" autocomplete="username" required>
+<label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+<button>Sign in</button></form></main></html>""", status_code=401 if error else 200)
+
+
+if REVIEW_FORM and review_enabled():
+    @app.get(REVIEW_LOGIN, include_in_schema=False)
+    def show_review_login():
+        return review_login_page()
+
+    @app.post(REVIEW_LOGIN, include_in_schema=False)
+    def submit_review_login(username: str = Form(max_length=100), password: str = Form(max_length=500)):
+        credential = base64.b64encode(f"{username}:{password}".encode()).decode()
+        if not valid_review_credentials(f"Basic {credential}"):
+            return review_login_page(error=True)
+        response = RedirectResponse("/", status_code=303)
+        set_review_cookie(response, secrets.token_hex(16))
+        return response
 
 
 def read_json(path: Path):
