@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import { Activity, AlertCircle, Archive as ArchiveIcon, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronRight, ClipboardList, Download, FileCode2, FileText, FlaskConical, Layers, LoaderCircle, MessageSquare, Plus, Search, ShieldCheck, Timer, X } from 'lucide-react'
 import { api, bytes, idPath, isActive, post, runUrl, words, type CaseRecord, type Detail, type Reply, type Run, type Score } from './api'
 
@@ -36,6 +36,7 @@ export function RunView({ id, refresh }: { id: string; refresh: () => Promise<vo
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
   const [tab, setTab] = useState('Overview')
+  const [exportState, setExportState] = useState<'idle' | 'loading' | 'ready' | 'failed'>('idle')
   useEffect(() => {
     let cancelled = false
     let timer = 0
@@ -55,11 +56,35 @@ export function RunView({ id, refresh }: { id: string; refresh: () => Promise<vo
   }, [id, refresh, version])
   if (error) return <div className="notice danger" role="alert"><AlertCircle size={19} />{error}<button className="link-button" onClick={() => setVersion(previous => previous + 1)}>Retry</button><a href="#/history">Run history</a></div>
   if (!detail) return <div className="empty-inline" aria-live="polite"><LoaderCircle className="spin" size={22} /> Loading run…</div>
+  const downloadArchive = async (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault()
+    if (exportState === 'loading') return
+    setExportState('loading')
+    try {
+      const response = await fetch(event.currentTarget.href)
+      if (!response.ok) throw new Error('Archive request failed')
+      const archive = await response.blob()
+      if (archive.type !== 'application/zip' || !archive.size) throw new Error('Invalid archive')
+      const objectUrl = URL.createObjectURL(archive)
+      const link = document.createElement('a')
+      link.href = objectUrl
+      link.download = `forgeai-${id}.zip`
+      document.body.append(link)
+      link.click()
+      link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 30_000)
+      setExportState('ready')
+    } catch {
+      setExportState('failed')
+    }
+  }
   return <div className="page-enter">
     <a href="#/history" className="back-link"><ArrowLeft size={15} /> Run history</a>
     <div className="page-head run-head"><div><div className="run-eyebrow"><p className="eyebrow">{detail.category ? 'RECORDED DEMONSTRATION' : `RUN ${detail.id.toUpperCase()}`}</p><StatusTag run={detail} /></div><h1>{detail.title}</h1><p>{detail.requirements?.scope ?? 'Inspecting the requested scope and source documents.'}</p></div>
-      {detail.ready && <div className="head-actions"><a className="button neutral" href={runUrl(id, 'archive')} download><Download size={16} /> Export</a>{canChat(detail) && <a className="button primary" href={`#/sandbox/${id}`}><FlaskConical size={17} /> Open agent</a>}</div>}
+      {detail.ready && <div className="head-actions"><a className="button neutral" href={runUrl(id, 'archive')} download onClick={downloadArchive} aria-disabled={exportState === 'loading'}><Download size={16} /> {exportState === 'loading' ? 'Preparing ZIP…' : 'Export'}</a>{canChat(detail) && <a className="button primary" href={`#/sandbox/${id}`}><FlaskConical size={17} /> Open agent</a>}</div>}
     </div>
+    {exportState === 'ready' && <p className="field-help" role="status">ZIP prepared. Check your browser’s downloads.</p>}
+    {exportState === 'failed' && <p className="notice danger" role="alert">The ZIP could not be prepared. Try Export again.</p>}
     {detail.ready && !canChat(detail) && <div className="notice warning"><AlertCircle size={16} /> This run was recorded with {detail.definition?.model}. Start a new build to chat with an agent on this host. <a href="#/build">Build agent</a></div>}
     {detail.state === 'failed' && <div className="notice danger" role="alert"><AlertCircle size={20} />{detail.error || 'This build ended before results could be generated.'} <a href="#/build">Start a new build</a></div>}
     {isActive(detail.state) && <ProgressView detail={detail} />}
