@@ -10,7 +10,7 @@ For Caddy HTTPS, use a public subnet and allow inbound TCP 80 and 443 in the OCI
 
 ## Deploy
 
-1. Copy the private repository checkout to the VM over SSH, or clone it using authenticated Git access. Keep repository visibility private.
+1. Clone the repository on the VM or copy your checkout over SSH.
 2. Choose an existing hostname pointed to the VM's public IP. If you do not own a domain, an IP-derived `sslip.io` hostname can work without a domain purchase. For example, the documentation-only address `203.0.113.10` maps to `203-0-113-10.sslip.io`. Verify DNS before requesting the certificate. [sslip.io DNS](https://github.com/cunnie/sslip.io) · [Caddy HTTPS](https://caddyserver.com/docs/quick-starts/https)
 3. In the checkout, create a private Compose environment file. Replace the example hostname with the chosen one.
 

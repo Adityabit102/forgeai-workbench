@@ -7,4 +7,4 @@
 - Recorded evidence · [Shore people on Groq](../demos/groq/shore-people/run/REPORT.md) and [Fleet spares on Groq](../demos/groq/fleet-spares/run/REPORT.md). Open each report or chat with its generated agent from the Run archive.
 - [Ocean AI Assignment Submission form](https://forms.gle/mvuKZE3trChmK1EM9)
 
-The form asks for name, register number, college email, phone number, and one assignment repository link. Give the reviewers access to the private repository. The placement notice asks candidates to review and adapt AI-assisted work to reflect their own decisions.
+The form asks for name, register number, college email, phone number, and one assignment repository link. Reviewers can open the public repository directly. The placement notice asks candidates to review and adapt AI-assisted work to reflect their own decisions.
