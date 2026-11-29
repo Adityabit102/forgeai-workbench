@@ -48,6 +48,33 @@ test('mobile navigation, keyboard focus and content fit the viewport', async ({ 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
 
+test('pipeline preview and source controls respond to keyboard and pointer input', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Start a build' }).click()
+  await expect(page.getByLabel('Agent brief')).toBeFocused()
+
+  const names = ['Intake', 'Compile', 'Evaluate & repair', 'Holdout']
+  const descriptions = [/Read the brief/, /Turn the approved scope/, /Score document-backed cases/, /Run unseen questions/]
+  for (const [index, name] of names.entries()) {
+    const button = page.getByRole('button', { name: new RegExp(name) })
+    await button.press('Enter')
+    await expect(button).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('#stage-explanation')).toContainText(descriptions[index])
+    await expect(page.locator('.stack-plate[data-lit=true]')).toHaveCount(1)
+  }
+
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Browse files' }).click()
+  await (await chooser).setFiles({ name: 'policy.txt', mimeType: 'text/plain', buffer: Buffer.from('Annual leave requires approval.') })
+  await expect(page.getByText('policy.txt', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Remove policy.txt' }).click()
+  await expect(page.getByText('policy.txt', { exact: true })).toHaveCount(0)
+
+  const folder = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Browse folder' }).click()
+  expect(await (await folder).element().getAttribute('webkitdirectory')).toBe('')
+})
+
 test('sandbox issues live source, tool and refusal responses', async ({ page }) => {
   test.skip(process.env.FORGE_E2E_LIVE !== '1', 'Requires a running Ollama model.')
   await page.goto('/#/sandbox/fleet-spares')

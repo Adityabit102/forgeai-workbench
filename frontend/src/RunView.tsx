@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react'
 import { Activity, AlertCircle, Archive as ArchiveIcon, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronRight, ClipboardList, Download, FileCode2, FileText, FlaskConical, Layers, LoaderCircle, MessageSquare, Plus, Search, ShieldCheck, Timer, X } from 'lucide-react'
+import { StageTrack } from './Workflow'
 import { api, bytes, idPath, isActive, post, runUrl, words, type CaseRecord, type Detail, type Reply, type Run, type Score } from './api'
 
 const stateName: Record<string, string> = { queued: 'Queued', inspecting: 'Inspecting', review: 'Review needed', running: 'Running', completed: 'Complete', failed: 'Run failed', limited: 'Limited', passed: 'Passed', blocked: 'Blocked', budget: 'Budget reached' }
@@ -87,7 +88,7 @@ export function RunView({ id, refresh }: { id: string; refresh: () => Promise<vo
     {exportState === 'failed' && <p className="notice danger" role="alert">The ZIP could not be prepared. Try Export again.</p>}
     {detail.ready && !canChat(detail) && <div className="notice warning"><AlertCircle size={16} /> This run was recorded with {detail.definition?.model}. Start a new build to chat with an agent on this host. <a href="#/build">Build agent</a></div>}
     {detail.state === 'failed' && <div className="notice danger" role="alert"><AlertCircle size={20} />{detail.error || 'This build ended before results could be generated.'} <a href="#/build">Start a new build</a></div>}
-    {isActive(detail.state) && <ProgressView detail={detail} />}
+    {(isActive(detail.state) || detail.state === 'review' || (detail.state === 'completed' && detail.holdout)) && <ProgressView detail={detail} />}
     {detail.state === 'review' && detail.requirements && <Checkpoint detail={detail} onApprove={() => { setDetail({ ...detail, state: 'queued' }); setVersion(previous => previous + 1) }} />}
     {(detail.ready || !!detail.cases.length) && <>
       <nav className="tabbar" aria-label="Run evidence">{['Overview', 'Evaluations', 'Artifacts'].map(name => <button key={name} type="button" aria-pressed={tab === name} className={tab === name ? 'selected' : ''} onClick={() => setTab(name)}>{name}{name === 'Evaluations' && detail.cases.length > 0 && <span>{detail.cases.length}</span>}</button>)}</nav>
@@ -102,18 +103,22 @@ export function RunView({ id, refresh }: { id: string; refresh: () => Promise<vo
 
 function ProgressView({ detail }: { detail: Detail }) {
   const event = detail.progress
-  const currentStage = event?.stage ?? 'wait'
-  const steps = [
-    { name: 'Intake', on: currentStage === 'intake' },
-    { name: 'Definition', on: currentStage === 'definition' },
-    { name: 'Evaluate & repair', on: currentStage === 'evaluations' || currentStage.startsWith('repair') },
-    { name: 'Holdout', on: currentStage.startsWith('holdout') },
-  ]
-  const active = steps.findIndex(step => step.on)
-  return <section className="panel progress-panel" aria-label="Build progress">
-    <div className="panel-head"><span className="section-icon"><Activity size={20} /></span><div><h2>{event?.message ?? 'Waiting for a model slot'}</h2><p aria-live="polite">{event?.total ? `${event.passed ?? 0} passed so far in this round` : 'The factory will record each stage as it completes.'}</p></div><LoaderCircle size={20} className="spin progress-spin" /></div>
-    <div className="progress-steps">{steps.map((step, index) => <div key={step.name} className={`progress-step ${step.on ? 'on' : index < active ? 'past' : ''}`}><span>{index < active ? <Check size={15} /> : index + 1}</span>{step.name}</div>)}</div>
-    {event?.total && <progress value={event.completed} max={event.total} aria-label="Evaluation cases scored" />}
+  const stage = event?.stage ?? 'intake'
+  const paused = detail.state === 'review'
+  const complete = detail.state === 'completed'
+  const active = stage.startsWith('holdout') || stage === 'complete' ? 3
+    : stage === 'evaluations' || stage.startsWith('repair') ? 2 : stage === 'definition' ? 1 : 0
+  const heading = complete ? 'Build pipeline complete' : paused ? 'Review the intake' : event?.message ?? 'Waiting for a model slot'
+  const description = complete ? 'The results and the retained agent are ready to inspect.'
+    : paused ? 'Confirm the grounded scope below to continue.'
+      : event?.total ? `${event.passed ?? 0} passed so far in this round` : 'Each stage records its evidence as it completes.'
+  return <section className="live-process" aria-label="Build progress">
+    <div className="live-process-head">
+      <div><h2>{heading}</h2><p aria-live="polite">{description}</p></div>
+      <span className="live-process-badge">{complete ? '4 / 4 complete' : paused ? 'Paused' : `Stage ${active + 1} / 4`}</span>
+    </div>
+    <StageTrack active={active} complete={complete} paused={paused} />
+    {!complete && !!event?.total && <progress value={event.completed} max={event.total} aria-label="Evaluation cases scored" />}
   </section>
 }
 

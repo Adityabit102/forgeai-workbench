@@ -3,7 +3,7 @@ import { Activity, ArrowDownToLine, ArrowRight, BookOpen, ChevronRight, CircleHe
 import { api, type Demo, type Run, type Workspace } from './api'
 import { BuildForm, type Draft, emptyDraft } from './BuildForm'
 import { Archive, RunView, Sandbox, StatusTag } from './RunView'
-import current from './ocean-current.webp'
+import { EvidenceStack, WorkflowPreview } from './Workflow'
 
 type Route = { page: 'build' | 'history' | 'run' | 'sandbox' | 'guide'; id: string }
 
@@ -28,17 +28,19 @@ export function App() {
   const [route, setRoute] = useState<Route>(readRoute)
   const [workspace, setWorkspace] = useState<Workspace | null>(null)
   const [runs, setRuns] = useState<Run[]>([])
-  const [loadError, setLoadError] = useState('')
+  const [workspaceError, setWorkspaceError] = useState('')
+  const [runsError, setRunsError] = useState('')
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [menu, setMenu] = useState(false)
+  const [highlightedStage, setHighlightedStage] = useState<number>()
 
   const refreshRuns = useCallback(async () => {
-    try { setRuns(await api<Run[]>('/runs')); setLoadError('') }
-    catch (error) { setLoadError((error as Error).message) }
+    try { setRuns(await api<Run[]>('/runs')); setRunsError('') }
+    catch (error) { setRunsError((error as Error).message) }
   }, [])
   const refreshWorkspace = useCallback(async () => {
-    try { setWorkspace(await api<Workspace>('/workspace')); setLoadError('') }
-    catch (error) { setLoadError((error as Error).message) }
+    try { setWorkspace(await api<Workspace>('/workspace')); setWorkspaceError('') }
+    catch (error) { setWorkspaceError((error as Error).message) }
   }, [])
   useEffect(() => {
     void refreshWorkspace()
@@ -97,7 +99,6 @@ export function App() {
         </nav>
         <div className="sidebar-bottom">
           <div className="engine"><span className="engine-icon"><Cpu size={17} /></span><div><b>{groq ? 'Hosted model' : 'Local model'}</b><span>{workspace?.model ?? 'Checking model…'}</span></div><i className={`signal ${workspace?.online ? 'on' : ''}`} /></div>
-          <div className="side-foot"><span>FORGEAI WORKBENCH</span><span>V1.0</span></div>
         </div>
       </aside>
       <div className="workspace">
@@ -107,15 +108,18 @@ export function App() {
           <span className={`connection ${workspace?.online ? 'connected' : ''}`} title={workspace?.online ? workspace.model : 'Connect the model to build and run agents'}><i className={`signal ${workspace?.online ? 'on' : ''}`} />{workspace ? (`${providerName} ${workspace.online ? 'connected' : 'offline'}`) : 'Checking model'}</span>
         </header>
         <main id="main-content" tabIndex={-1} className="content">
-          {loadError && <div className="notice danger" role="alert"><Activity size={17} /><span>{loadError}</span><button className="link-button" onClick={() => { void refreshWorkspace(); void refreshRuns() }}>Retry</button></div>}
+          {(workspaceError || runsError) && <div className="notice danger" role="alert"><Activity size={17} /><span>{workspaceError || runsError}</span><button className="link-button" onClick={() => { void refreshWorkspace(); void refreshRuns() }}>Retry</button></div>}
           {route.page === 'build' && <div className="page-enter">
-            <section className="hero" style={{ backgroundImage: `linear-gradient(90deg,#0c3048 5%,#0b3448e8 35%,#0b334738 74%,#0b354942),url(${current})` }}>
+            <section className="hero">
+              <EvidenceStack focus={highlightedStage} />
               <div className="hero-content">
-                <p className="eyebrow hero-label"><span /> FORGEAI WORKBENCH</p>
-                <h1>Build agents you can verify.</h1>
-                <p>Turn a brief and a folder of documents into a runnable agent with citations, evaluation results, and a record of every repair.</p>
+                <p className="eyebrow hero-label"><span /> AGENT FACTORY</p>
+                <h1>Build agents <em>you can verify.</em></h1>
+                <p>Build a document-grounded agent, test it on unseen questions, and inspect the evidence behind every result.</p>
+                <a className="hero-action" href="#agent-brief" onClick={event => { event.preventDefault(); document.getElementById('agent-brief')?.focus() }}>Start a build <ArrowRight size={17} /></a>
               </div>
             </section>
+            <WorkflowPreview active={highlightedStage ?? 0} onStage={setHighlightedStage} />
             <div className="workbench-grid">
               <BuildForm draft={draft} setDraft={setDraft} model={workspace?.model ?? "qwen2.5:3b"} online={workspace?.online ?? false} hosted={workspace?.review_mode ?? false} groq={groq} onSubmit={id => { void refreshRuns(); navigate('run', id) }} />
               <aside className="build-rail">

@@ -5,6 +5,10 @@ import '@fontsource-variable/sora/wght.css'
 import '@fontsource/ibm-plex-mono/400.css'
 import '@fontsource/ibm-plex-mono/500.css'
 import './style.css'
+import './experience.css'
 import { App } from './App'
+import { ReviewLogin } from './ReviewLogin'
 
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
+const root = document.getElementById('root')!
+const review = root.dataset.review
+createRoot(root).render(<StrictMode>{review ? <ReviewLogin invalid={review === 'invalid'} /> : <App />}</StrictMode>)

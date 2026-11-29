@@ -125,8 +125,10 @@ async def local_guard(request: Request, call_next):
         return Response("The document set exceeds 20 MB.", status_code=413, headers=REVIEW_HEADERS)
     review_session = None
     new_session = False
-    login_request = REVIEW_FORM and request.url.path == REVIEW_LOGIN
-    if review_enabled() and not login_request:
+    path = request.url.path
+    review_page_asset = request.method in {"GET", "HEAD"} and (path.startswith("/assets/") or path == "/forge-mark.svg")
+    public_review_route = REVIEW_FORM and (path == REVIEW_LOGIN or review_page_asset)
+    if review_enabled() and not public_review_route:
         review_session = existing_review_session(request)
         if not ((REVIEW_FORM and review_session) or valid_review_credentials(request.headers.get("authorization", ""))):
             if REVIEW_FORM and request.method == "GET" and "text/html" in request.headers.get("accept", ""):
@@ -148,25 +150,17 @@ async def local_guard(request: Request, call_next):
 
 
 def review_login_page(error: bool = False) -> HTMLResponse:
-    message = '<p role="alert">The username or password was incorrect.</p>' if error else ""
-    return HTMLResponse(f"""<!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ForgeAI reviewer sign-in</title>
-<style>
-  *{{box-sizing:border-box}}body{{margin:0;display:grid;place-items:center;min-height:100vh;padding:24px;
-  background:#eef2ec;color:#123547;font:1rem system-ui,sans-serif}}
-  main{{background:#fff;width:min(100%,410px);padding:32px;border:1px solid #b9c9bd;border-radius:18px}}
-  h1{{margin:0 0 10px;font-size:1.8rem}}p{{line-height:1.5;margin:0 0 24px}}
-  label{{display:block;font-weight:650;margin-bottom:5px}}input,button{{width:100%;border-radius:8px;font:inherit}}
-  input{{padding:10px;margin:0 0 16px;border:1px solid #7c9885}}button{{padding:11px;border:0;
-  background:#033f63;color:#fff;cursor:pointer;font-weight:700}}[role=alert]{{color:#9a2d2d}}
-  :focus-visible{{outline:3px solid #28666e;outline-offset:3px}}
-</style>
-<main><h1>ForgeAI Workbench</h1><p>Sign in with your reviewer credentials.</p>{message}
-<form method="post" action="{REVIEW_LOGIN}">
-<label for="user">Username</label><input id="user" name="username" value="reviewer" autocomplete="username" required>
-<label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required>
-<button>Sign in</button></form></main></html>""", status_code=401 if error else 200)
+    index = PUBLIC / "index.html"
+    if not index.is_file():
+        return HTMLResponse("Build the frontend before starting reviewer sign-in.", status_code=503)
+    mode = "invalid" if error else "login"
+    markup = index.read_text(encoding="utf-8").replace(
+        '<div id="root"></div>',
+        f'<div id="root" data-review="{mode}"></div>'
+        '<noscript>Enable JavaScript to sign in to ForgeAI.</noscript>',
+    )
+    markup = markup.replace("<title>ForgeAI Workbench</title>", "<title>Reviewer sign-in · ForgeAI</title>")
+    return HTMLResponse(markup, status_code=401 if error else 200)
 
 
 if REVIEW_FORM and review_enabled():
