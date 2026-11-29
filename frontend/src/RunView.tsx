@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react'
-import { Activity, AlertCircle, Archive as ArchiveIcon, ArrowLeft, ArrowRight, ArrowUp, Check, ChevronRight, ClipboardList, Download, FileCode2, FileText, FlaskConical, Layers, LoaderCircle, MessageSquare, Plus, Search, ShieldCheck, Timer, X } from 'lucide-react'
+import { FileMark, Sign } from './Marks'
 import { StageTrack } from './Workflow'
 import { api, bytes, idPath, isActive, post, runUrl, words, type CaseRecord, type Detail, type Reply, type Run, type Score } from './api'
 
@@ -20,14 +20,14 @@ export function Archive({ runs }: { runs: Run[] }) {
   const filtered = runs.filter(run => (filter === 'all' || (filter === 'demo' ? run.category : !run.category))
     && run.title.toLowerCase().includes(query.trim().toLowerCase()))
   return <div className="page-enter">
-    <div className="page-head"><div><p className="eyebrow">BUILD RECORDS</p><h1>Run history</h1><p>Review scores, open the generated agent, or download the artifacts.</p></div><a href="#/build" className="button primary"><Plus size={17} /> New build</a></div>
+    <div className="page-head"><div><p className="eyebrow">BUILD RECORDS</p><h1>Run history</h1><p>Review scores, open the generated agent, or download the artifacts.</p></div><a href="#/build" className="button primary"><Sign name="add" /> New build</a></div>
     <div className="panel history">
-      <div className="filter-bar"><label className="search"><Search size={16} /><input type="search" placeholder="Search builds" value={query} onChange={event => setQuery(event.target.value)} aria-label="Search builds" /></label>
-        <select value={filter} onChange={event => setFilter(event.target.value)} aria-label="Run category"><option value="all">All runs</option><option value="local">Local builds</option><option value="demo">Sample runs</option></select></div>
+      <div className="filter-bar"><label className="search"><input type="search" placeholder="Search builds" value={query} onChange={event => setQuery(event.target.value)} aria-label="Search builds" /></label>
+        <select value={filter} onChange={event => setFilter(event.target.value)} aria-label="Run category"><option value="all">All runs</option><option value="local">Your builds</option><option value="demo">Sample runs</option></select></div>
       {filtered.length ? <ul className="history-list">{filtered.map(run => <li key={run.id}><a href={`#/run/${run.id}`}>
-        <span className="section-icon"><ArchiveIcon size={18} /></span><span className="history-name"><b>{run.title}</b><small>{run.category ?? (run.created_at ? new Date(run.created_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'Local build')}</small></span>
-        <StatusTag run={run} /><span className="mono history-score">{run.score ? `${run.score.passed}/${run.score.total} repair` : '—'}</span><ChevronRight size={17} />
-      </a></li>)}</ul> : <div className="empty-inline"><ArchiveIcon size={22} /><p>{runs.length ? 'No builds match these filters.' : 'Run the factory to create your first record.'}</p></div>}
+        <span className="run-ref" aria-hidden="true">{run.demo ? "DEMO" : run.id.slice(0, 4).toUpperCase()}</span><span className="history-name"><b>{run.title}</b><small>{run.category ?? (run.created_at ? new Date(run.created_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'Local build')}</small></span>
+        <StatusTag run={run} /><span className="mono history-score">{run.score ? `${run.score.passed}/${run.score.total} repair` : '—'}</span><Sign name="branch" />
+      </a></li>)}</ul> : <div className="empty-inline"><p>{runs.length ? 'No builds match these filters.' : 'Run the factory to create your first record.'}</p></div>}
     </div>
   </div>
 }
@@ -55,8 +55,8 @@ export function RunView({ id, refresh }: { id: string; refresh: () => Promise<vo
     void poll()
     return () => { cancelled = true; window.clearTimeout(timer) }
   }, [id, refresh, version])
-  if (error) return <div className="notice danger" role="alert"><AlertCircle size={19} />{error}<button className="link-button" onClick={() => setVersion(previous => previous + 1)}>Retry</button><a href="#/history">Run history</a></div>
-  if (!detail) return <div className="empty-inline" aria-live="polite"><LoaderCircle className="spin" size={22} /> Loading run…</div>
+  if (error) return <div className="notice danger" role="alert"><Sign name="alert" />{error}<button className="link-button" onClick={() => setVersion(previous => previous + 1)}>Retry</button><a href="#/history">Run history</a></div>
+  if (!detail) return <div className="empty-inline" aria-live="polite"><Sign name="wait" /> Loading run…</div>
   const downloadArchive = async (event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault()
     if (exportState === 'loading') return
@@ -80,14 +80,14 @@ export function RunView({ id, refresh }: { id: string; refresh: () => Promise<vo
     }
   }
   return <div className="page-enter">
-    <a href="#/history" className="back-link"><ArrowLeft size={15} /> Run history</a>
+    <a href="#/history" className="back-link"><Sign name="back" /> Run history</a>
     <div className="page-head run-head"><div><div className="run-eyebrow"><p className="eyebrow">{detail.category ? 'RECORDED DEMONSTRATION' : `RUN ${detail.id.toUpperCase()}`}</p><StatusTag run={detail} /></div><h1>{detail.title}</h1><p>{detail.requirements?.scope ?? 'Inspecting the requested scope and source documents.'}</p></div>
-      {detail.ready && <div className="head-actions"><a className="button neutral" href={runUrl(id, 'archive')} download onClick={downloadArchive} aria-disabled={exportState === 'loading'}><Download size={16} /> {exportState === 'loading' ? 'Preparing ZIP…' : 'Export'}</a>{canChat(detail) && <a className="button primary" href={`#/sandbox/${id}`}><FlaskConical size={17} /> Open agent</a>}</div>}
+      {detail.ready && <div className="head-actions"><a className="button neutral" href={runUrl(id, 'archive')} download onClick={downloadArchive} aria-disabled={exportState === 'loading'}><Sign name="down" /> {exportState === 'loading' ? 'Preparing ZIP…' : 'Export'}</a>{canChat(detail) && <a className="button primary" href={`#/sandbox/${id}`}> Open agent</a>}</div>}
     </div>
     {exportState === 'ready' && <p className="field-help" role="status">ZIP prepared. Check your browser’s downloads.</p>}
     {exportState === 'failed' && <p className="notice danger" role="alert">The ZIP could not be prepared. Try Export again.</p>}
-    {detail.ready && !canChat(detail) && <div className="notice warning"><AlertCircle size={16} /> This run was recorded with {detail.definition?.model}. Start a new build to chat with an agent on this host. <a href="#/build">Build agent</a></div>}
-    {detail.state === 'failed' && <div className="notice danger" role="alert"><AlertCircle size={20} />{detail.error || 'This build ended before results could be generated.'} <a href="#/build">Start a new build</a></div>}
+    {detail.ready && !canChat(detail) && <div className="notice warning"><Sign name="alert" /> This run was recorded with {detail.definition?.model}. Start a new build to chat with an agent on this host. <a href="#/build">Build agent</a></div>}
+    {detail.state === 'failed' && <div className="notice danger" role="alert"><Sign name="alert" />{detail.error || 'This build ended before results could be generated.'} <a href="#/build">Start a new build</a></div>}
     {(isActive(detail.state) || detail.state === 'review' || (detail.state === 'completed' && detail.holdout)) && <ProgressView detail={detail} />}
     {detail.state === 'review' && detail.requirements && <Checkpoint detail={detail} onApprove={() => { setDetail({ ...detail, state: 'queued' }); setVersion(previous => previous + 1) }} />}
     {(detail.ready || !!detail.cases.length) && <>
@@ -137,14 +137,14 @@ function Checkpoint({ detail, onApprove }: { detail: Detail; onApprove: () => vo
     finally { setLoading(false) }
   }
   return <form className="panel checkpoint" onSubmit={approve}>
-    <div className="panel-head"><span className="section-icon"><ClipboardList size={20} /></span><div><h2>Review requirements</h2><p>Clarify the brief and approve the scope before the factory compiles the agent.</p></div></div>
+    <div className="panel-head"><div><h2>Review requirements</h2><p>Clarify the brief and approve the scope before the factory compiles the agent.</p></div></div>
     <div className="guide-panel checkpoint-fields"><label>Scope<textarea rows={3} required maxLength={700} value={scope} onChange={event => setScope(event.target.value)} /></label>
       <div className="checkpoint-pair"><label>Audience<input value={audience} required maxLength={160} onChange={event => setAudience(event.target.value)} /></label><label>Tone<input value={tone} required maxLength={160} onChange={event => setTone(event.target.value)} /></label></div>
-      {requirement.gaps.length > 0 && <div className="notice warning"><AlertCircle size={18} /> Excluded by intake · {requirement.gaps.join(', ')}</div>}
+      {requirement.gaps.length > 0 && <div className="notice warning"><Sign name="alert" /> Excluded by intake · {requirement.gaps.join(', ')}</div>}
       {requirement.questions.map((question, index) => <label key={question}>{question}<input placeholder="Optional answer" maxLength={500} value={answers[index]} onChange={event => setAnswers(previous => previous.map((answer, row) => row === index ? event.target.value : answer))} /></label>)}
       {error && <p className="notice danger" role="alert">{error}</p>}
     </div>
-    <div className="form-footer"><a href="#/history" className="back-link">Review later</a><button className="button primary" disabled={loading}>{loading ? 'Approving…' : 'Approve and build'} <ArrowRight size={17} /></button></div>
+    <div className="form-footer"><a href="#/history" className="back-link">Review later</a><button className="button primary" disabled={loading}>{loading ? 'Approving…' : 'Approve and build'} <Sign name="next" /></button></div>
   </form>
 }
 
@@ -157,23 +157,23 @@ function Overview({ detail }: { detail: Detail }) {
     <div className="metrics">
       <Metric name="Retained repair score" score={detail.score} note={delta > 0 ? `+${delta} cases since baseline` : 'Compared with the baseline'} />
       <Metric name="Held-out checks" score={detail.holdout} note="Kept out of the repair loop" />
-      <div className="panel metric"><p><Layers size={15} /> Repair attempts</p><strong>{detail.changes.length}{detail.settings && <small> / {detail.settings.iterations} max</small>}</strong><span>{detail.changes.filter(row => row.accepted).length} accepted</span></div>
-      <div className="panel metric"><p><Timer size={15} /> Model time</p><strong>{report ? `${Math.round(report.budget.seconds)}s` : '—'}</strong><span>{report ? `${report.budget.calls} model calls` : 'Timing appears when complete'}</span></div>
+      <div className="panel metric"><p> Repair attempts</p><strong>{detail.changes.length}{detail.settings && <small> / {detail.settings.iterations} max</small>}</strong><span>{detail.changes.filter(row => row.accepted).length} accepted</span></div>
+      <div className="panel metric"><p> Model time</p><strong>{report ? `${Math.round(report.budget.seconds)}s` : '—'}</strong><span>{report ? `${report.budget.calls} model calls` : 'Timing appears when complete'}</span></div>
     </div>
     {requirement && <div className="overview-grid">
-      <section className="panel guide-panel"><div className="sub-heading"><ShieldCheck size={21} /><h2>Coverage &amp; tools</h2></div>
+      <section className="panel guide-panel"><div className="sub-heading"><h2>Coverage &amp; tools</h2></div>
         <p><b>Audience</b> · {requirement.audience} <br /><b>Tone</b> · {requirement.tone}</p>
         <div className="pills">{requirement.must_answer.map(topic => <span key={topic.name}>{topic.name}</span>)}{!requirement.must_answer.length && <span>No verified document topics</span>}</div>
-        {requirement.gaps.length > 0 && <div className="notice warning"><AlertCircle size={16} /><span><strong>Excluded by intake</strong><br />{requirement.gaps.join(', ')}</span></div>}
+        {requirement.gaps.length > 0 && <div className="notice warning"><Sign name="alert" /><span><strong>Excluded by intake</strong><br />{requirement.gaps.join(', ')}</span></div>}
         <div className="section-foot"><b>Enabled tools</b><span>{(detail.definition?.tools ?? requirement.requested_tools).map(words).join(', ') || 'None'}</span></div>
       </section>
-      <section className="panel guide-panel"><div className="sub-heading"><Activity size={21} /><h2>Repair history</h2></div>
-        <div className="score-rows">{detail.scorecards.filter(card => card.split === 'repair').map(card => <div className="score-row" key={card.iteration}><span>{card.iteration === 0 ? 'Baseline' : `Repair ${card.iteration}`}</span><progress value={card.passed} max={Math.max(card.total, 1)} aria-label={`Iteration ${card.iteration} pass rate`} /><b className="mono">{card.passed}/{card.total}</b>{report?.selected_iteration === card.iteration && <Check size={15} aria-label="Retained" />}</div>)}</div>
+      <section className="panel guide-panel"><div className="sub-heading"><h2>Repair history</h2></div>
+        <div className="score-rows">{detail.scorecards.filter(card => card.split === 'repair').map(card => <div className="score-row" key={card.iteration}><span>{card.iteration === 0 ? 'Baseline' : `Repair ${card.iteration}`}</span><progress value={card.passed} max={Math.max(card.total, 1)} aria-label={`Iteration ${card.iteration} pass rate`} /><b className="mono">{card.passed}/{card.total}</b>{report?.selected_iteration === card.iteration && <span className="retained-check" aria-label="Retained"><Sign name="complete" /></span>}</div>)}</div>
         {detail.changes.map(change => <details className="change" key={change.iteration}><summary>Attempt {change.iteration} · {change.accepted ? 'Accepted' : change.after === null ? 'Incomplete' : 'Reverted'}</summary><div><p>{change.why} · {change.before} → {change.after ?? '—'} of {change.total}</p><ul>{change.changes.map(item => <li key={item}>{item}</li>)}</ul><small>Cases · {change.case_ids.join(', ')}</small></div></details>)}
         {report && <p className="field-help">{report.stop_reason}</p>}
       </section>
     </div>}
-    {report && <section className="panel guide-panel failures"><div className="sub-heading"><ClipboardList size={21} /><h2>What still fails</h2></div>
+    {report && <section className="panel guide-panel failures"><div className="sub-heading"><h2>What still fails</h2></div>
       {report.remaining.length > 0 ? <ul>{report.remaining.map(issue => <li key={issue.case_id}><span className="mono">{issue.case_id}</span><div><b>{issue.question}</b><p>{words(issue.category)} · {issue.reason}</p></div></li>)}</ul> : <p>No failed cases in the completed rounds for the retained definition.</p>}
       <details className="change"><summary>How to interpret these scores</summary><ul>{report.notes.map(note => <li key={note}>{note}</li>)}</ul></details>
     </section>}
@@ -181,7 +181,7 @@ function Overview({ detail }: { detail: Detail }) {
 }
 
 function Metric({ name, score, note }: { name: string; score: Score | null; note: string }) {
-  return <div className="panel metric"><p><Activity size={15} />{name}</p><strong>{score?.total ? `${pct(score)}%` : '—'}{score?.total ? <small> {score.passed}/{score.total}</small> : null}</strong><span>{note}</span></div>
+  return <div className="panel metric"><p>{name}</p><strong>{score?.total ? `${pct(score)}%` : '—'}{score?.total ? <small> {score.passed}/{score.total}</small> : null}</strong><span>{note}</span></div>
 }
 
 function Evaluations({ detail }: { detail: Detail }) {
@@ -204,7 +204,7 @@ function Evaluations({ detail }: { detail: Detail }) {
 function EvaluationRow({ row }: { row: CaseRecord }) {
   const { case: item, result } = row
   return <details className="evaluation-row">
-    <summary><span className="mono eval-id">{item.id}</span><span><b>{item.question}</b><small>{label(item.kind)} · {item.split}</small></span><span className={`case-result ${result ? result.passed ? 'pass' : 'fail' : ''}`}>{result ? result.passed ? <><Check size={15} /> Passed</> : <><X size={15} /> Failed</> : 'Pending'}</span><ChevronRight size={16} /></summary>
+    <summary><span className="mono eval-id">{item.id}</span><span><b>{item.question}</b><small>{label(item.kind)} · {item.split}</small></span><span className={`case-result ${result ? result.passed ? 'pass' : 'fail' : ''}`}>{result ? result.passed ? <><Sign name="complete" /> Passed</> : <><Sign name="close" /> Failed</> : 'Pending'}</span><Sign name="branch" /></summary>
     <div className="evaluation-body"><p><strong>Expected</strong> · {item.expected} &nbsp; <strong>Generated by</strong> · {item.generated_by}</p>
       {result && <p><strong>Judge</strong> · {result.reason} <span className="judgement">Grounded {result.grounded ? 'yes' : 'no'} · Correct {result.correct ? 'yes' : 'no'} · Status {result.refusal_ok ? 'matched' : 'mismatch'}</span></p>}
       {item.facts.map(fact => <blockquote key={fact.quote}><span>{fact.document} · {fact.locator}</span>{fact.quote}</blockquote>)}
@@ -213,11 +213,11 @@ function EvaluationRow({ row }: { row: CaseRecord }) {
 }
 
 function Artifacts({ detail }: { detail: Detail }) {
-  return <div className="overview-grid artifacts"><section className="panel guide-panel"><div className="sub-heading"><FileCode2 size={20} /><h2>Build artifacts</h2></div>
-    {detail.artifacts.map(item => <a className="artifact-row" href={runUrl(detail.id, `artifacts/${item.file}`)} key={item.file}><FileText size={17} /><span><b>{item.label}</b><small>{item.file} · {bytes(item.size)}</small></span><Download size={16} /></a>)}
-  </section><section className="panel guide-panel"><div className="sub-heading"><Layers size={20} /><h2>Agent definition</h2></div>
+  return <div className="overview-grid artifacts"><section className="panel guide-panel"><div className="sub-heading"><h2>Build artifacts</h2></div>
+    {detail.artifacts.map(item => <a className="artifact-row" href={runUrl(detail.id, `artifacts/${item.file}`)} key={item.file}><FileMark name={item.file} /><span><b>{item.label}</b><small>{item.file} · {bytes(item.size)}</small></span><Sign name="down" /></a>)}
+  </section><section className="panel guide-panel"><div className="sub-heading"><h2>Agent definition</h2></div>
     {detail.definition && <><p>{detail.definition.model} · Retrieves up to {detail.definition.retrieval.top_k} passages</p><pre className="prompt-preview">{detail.definition.system_prompt}</pre></>}
-    <h3>Source inventory</h3><ul className="plain-files">{detail.files.map(file => <li key={file.name}><FileText size={15} />{file.name}<small>{bytes(file.size)}</small></li>)}</ul>
+    <h3>Source inventory</h3><ul className="plain-files">{detail.files.map(file => <li key={file.name}><FileMark name={file.name} />{file.name}<small>{bytes(file.size)}</small></li>)}</ul>
   </section></div>
 }
 
@@ -265,10 +265,10 @@ function SandboxAgent({ id, runs }: { id: string; runs: Run[] }) {
   const suggestions = detail && canChat(detail) ? detail.cases.filter(row => row.case.kind === 'answerable' && row.result?.passed).slice(0, 2).map(row => row.case.question) : []
   const tools = detail && canChat(detail) ? detail.definition?.tools ?? [] : []
   return <div className="page-enter">
-    <div className="page-head"><div><p className="eyebrow">AGENT RUNTIME</p><h1>Agent sandbox</h1><p>Ask a generated agent a question and check the passages it uses.</p></div>{canChat(detail) && <a className="button neutral" href={`#/run/${id}`}><FileText size={16} /> View run</a>}</div>
+    <div className="page-head"><div><p className="eyebrow">AGENT RUNTIME</p><h1>Agent sandbox</h1><p>Ask a generated agent a question and check the passages it uses.</p></div>{canChat(detail) && <a className="button neutral" href={`#/run/${id}`}>View run</a>}</div>
     {error && <p className="notice danger" role="alert">{error}</p>}
     <section className="panel sandbox">
-      <div className="panel-head sandbox-head"><span className="section-icon"><FlaskConical size={19} /></span><div><h2>{detail?.title ?? 'Select a generated agent'}</h2><p>{detail?.definition?.model ?? 'Choose a compiled run from the menu.'}</p></div>
+      <div className="panel-head sandbox-head"><div><h2>{detail?.title ?? 'Select a generated agent'}</h2><p>{detail?.definition?.model ?? 'Choose a compiled run from the menu.'}</p></div>
         <select aria-label="Select generated agent" value={id} onChange={event => { window.location.hash = `/sandbox/${event.target.value}` }}>
           {!id && <option value="">Select an agent</option>}
           {id && !runs.some(run => run.id === id && canChat(run)) && <option value={id}>{detail?.title ?? id}</option>}
@@ -276,15 +276,15 @@ function SandboxAgent({ id, runs }: { id: string; runs: Run[] }) {
         </select>
       </div>
       <div className="chat-area" aria-label="Conversation" aria-live="polite">
-        {!turns.length && <div className="chat-empty"><span className="section-icon"><MessageSquare size={25} /></span><h3>{canChat(detail) ? 'Start with a question' : 'No agent loaded'}</h3><p>{canChat(detail) ? 'Answers carry exact source passages when the documents support them.' : 'Build an agent first, or choose a recorded run.'}</p>
-          {!canChat(detail) && <a className="button neutral" href="#/build"><Plus size={16} /> New build</a>}
-          <div className="suggestions">{suggestions.map(item => <button className="suggestion" type="button" key={item} onClick={() => void send(item)}>{item} <ArrowRight size={15} /></button>)}</div>
+        {!turns.length && <div className="chat-empty"><h3>{canChat(detail) ? 'Start with a question' : 'No agent loaded'}</h3><p>{canChat(detail) ? 'Answers carry exact source passages when the documents support them.' : 'Build an agent first, or choose a recorded run.'}</p>
+          {!canChat(detail) && <a className="button neutral" href="#/build"><Sign name="add" /> New build</a>}
+          <div className="suggestions">{suggestions.map(item => <button className="suggestion" type="button" key={item} onClick={() => void send(item)}>{item} <Sign name="next" /></button>)}</div>
         </div>}
-        {turns.map(turn => <article className="turn" key={turn.id}><div className="bubble user-bubble">{turn.question}</div>
+        {turns.map(turn => <article className="turn" key={turn.id}><div className="bubble user-bubble"><span className="chat-speaker">QUESTION</span>{turn.question}</div>
           {turn.reply ? <div className="bubble agent-bubble"><div className="chat-response-label">{turn.reply.status === 'refusal' ? 'Declined' : turn.reply.status === 'clarify' ? 'Clarification' : turn.reply.tool ? words(turn.reply.tool) : 'Source-grounded answer'}</div>
             <p>{turn.reply.answer}</p>
-            {!!turn.reply.citations.length && <div className="citations">{turn.reply.citations.map(cite => <details key={cite.source_id}><summary><FileText size={15} /> {cite.document} <span>{cite.locator}</span><ChevronRight size={14} /></summary><blockquote>{cite.quote}</blockquote></details>)}</div>}
-          </div> : turn.error ? <div className="notice danger" role="alert"><span>{turn.error}</span><button className="link-button" type="button" disabled={busy} onClick={() => void send(turn.question, turn.id)}>Retry</button></div> : <div className="bubble agent-bubble"><LoaderCircle size={17} className="spin" /> Checking sources…</div>}
+            {!!turn.reply.citations.length && <div className="citations">{turn.reply.citations.map(cite => <details key={cite.source_id}><summary>{cite.document} <span>{cite.locator}</span><Sign name="branch" /></summary><blockquote>{cite.quote}</blockquote></details>)}</div>}
+          </div> : turn.error ? <div className="notice danger" role="alert"><span>{turn.error}</span><button className="link-button" type="button" disabled={busy} onClick={() => void send(turn.question, turn.id)}>Retry</button></div> : <div className="bubble agent-bubble"><Sign name="wait" /> Checking sources…</div>}
         </article>)}
         <div ref={end} />
       </div>
@@ -293,7 +293,7 @@ function SandboxAgent({ id, runs }: { id: string; runs: Run[] }) {
           const patterns: Record<string, string> = { csv_lookup: '/lookup ', calculator: '/calc ', current_date: '/date', weather: '/weather ' }
           return <button type="button" disabled={busy} key={tool} onClick={() => { setQuestion(patterns[tool] ?? ''); input.current?.focus() }}>{words(tool)}</button>
         })}</div>}
-        <div><input ref={input} aria-label="Ask a question" placeholder="Ask a question about the sources…" maxLength={1200} value={question} onChange={event => setQuestion(event.target.value)} disabled={!canChat(detail)} /><button className="button primary" type="submit" disabled={busy || !question.trim() || !canChat(detail)} aria-label="Send question"><ArrowUp size={20} /></button></div>
+        <div><input ref={input} aria-label="Ask a question" placeholder="Ask a question about the sources…" maxLength={1200} value={question} onChange={event => setQuestion(event.target.value)} disabled={!canChat(detail)} /><button className="button primary" type="submit" disabled={busy || !question.trim() || !canChat(detail)} aria-label="Send question"><Sign name="submit" /></button></div>
       </form>
     </section>
   </div>

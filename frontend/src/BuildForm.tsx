@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { ArrowRight, ChevronDown, FileText, FolderOpen, Layers, ListFilter, LoaderCircle, ShieldCheck, UploadCloud, X } from 'lucide-react'
+import { FileMark, Sign } from './Marks'
 import { api, bytes, type Demo } from './api'
 
 export type Draft = { brief: string; files: File[]; demo: Demo | null; checkpoint: boolean; iterations: number; seconds: number; tokens: number }
@@ -57,7 +57,7 @@ export function BuildForm({ draft, setDraft, model, online, hosted, groq, onSubm
   }
 
   return <form className="panel build-form" onSubmit={submit}>
-    <div className="panel-head"><span className="section-icon"><Layers size={19} /></span><div><h2>New agent build</h2><p>Define the job and give the factory the material to work with.</p></div></div>
+    <div className="panel-head"><div><h2>New agent build</h2><p>Define the job and give the factory the material to work with.</p></div></div>
     <div className="form-content">
       <div className="field-title"><label htmlFor="agent-brief">Agent brief</label><span className="mono muted">{draft.brief.length.toLocaleString()} / 3,000</span></div>
       <textarea id="agent-brief" maxLength={3000} rows={4} value={draft.brief} onChange={event => update({ brief: event.target.value })}
@@ -65,24 +65,24 @@ export function BuildForm({ draft, setDraft, model, online, hosted, groq, onSubm
       <p className="field-help" id="brief-help">Describe the audience, topics to cover, and when the agent should decline.</p>
       <div className="field-title source-title"><span id="sources-label">Source documents</span>{files.length > 0 && <span className="mono muted">{files.length} {files.length === 1 ? 'FILE' : 'FILES'}</span>}</div>
       <div className={`drop-zone ${dragging ? 'dragging' : ''}`} onDragOver={event => { event.preventDefault(); setDragging(true) }} onDragLeave={() => setDragging(false)} onDrop={event => { event.preventDefault(); setDragging(false); append(event.dataTransfer.files) }} role="group" aria-labelledby="sources-label">
-        <div className="upload-icon"><UploadCloud size={21} /></div>
+
         <div className="upload-copy"><strong>Drop source files here</strong><small>PDF, CSV, Markdown or TXT · up to 20 MB</small></div>
         <div className="upload-controls">
           <button className="button compact neutral" type="button" onClick={() => fileInput.current?.click()}>Browse files</button>
-          <button className="icon-button folder-button" type="button" aria-label="Browse folder" title="Browse folder" onClick={() => folderInput.current?.click()}><FolderOpen size={17} /></button>
+          <button className="button compact neutral" type="button" onClick={() => folderInput.current?.click()}>Browse folder</button>
         </div>
       </div>
       <input ref={fileInput} type="file" accept=".pdf,.csv,.md,.markdown,.txt" multiple hidden onChange={event => { append(event.target.files); event.target.value = '' }} />
       <input ref={folderInput} type="file" multiple hidden {...{ webkitdirectory: '' }} onChange={event => { append(event.target.files); event.target.value = '' }} />
       {files.length > 0 && <ul className="file-list">
-        {draft.demo && <li className="demo-file-group"><span>{draft.demo.title} sources</span><button type="button" className="icon-button" aria-label="Remove sample sources" title="Remove sample sources" onClick={() => update({ demo: null })}><X size={16} /></button></li>}
+        {draft.demo && <li className="demo-file-group"><span>{draft.demo.title} sources</span><button type="button" className="icon-button" aria-label="Remove sample sources" title="Remove sample sources" onClick={() => update({ demo: null })}><Sign name="close" /></button></li>}
         {files.map((file, index) => {
           const fromDemo = index < (draft.demo?.files.length ?? 0)
-          return <li key={file.name}><FileText size={15} /><span className="file-name" title={file.name}>{file.name}</span><small className="mono">{bytes(file.size)}</small>{!fromDemo && <button type="button" className="icon-button" title="Remove source" aria-label={`Remove ${file.name}`} onClick={() => update({ files: draft.files.filter(row => filename(row) !== file.name) })}><X size={15} /></button>}</li>
+          return <li key={file.name}><FileMark name={file.name} /><span className="file-name" title={file.name}>{file.name}</span><small className="mono">{bytes(file.size)}</small>{!fromDemo && <button type="button" className="icon-button" title="Remove source" aria-label={`Remove ${file.name}`} onClick={() => update({ files: draft.files.filter(row => filename(row) !== file.name) })}><Sign name="close" /></button>}</li>
         })}
       </ul>}
       <details className="build-options">
-        <summary><ListFilter size={17} /><span>Build options</span><ChevronDown size={16} /></summary>
+        <summary><span>Build options</span><Sign name="down" /></summary>
         <div className="settings">
           <label className="check-line"><input type="checkbox" checked={draft.checkpoint} onChange={event => update({ checkpoint: event.target.checked })} /><span><b>Review requirements before building</b><small>Answer intake questions and approve the grounded scope.</small></span></label>
           <div className="setting-fields">
@@ -95,8 +95,8 @@ export function BuildForm({ draft, setDraft, model, online, hosted, groq, onSubm
       {error && <p className="notice danger" role="alert">{error}</p>}
     </div>
     <div className="form-footer">
-      <span className="local-note"><ShieldCheck size={16} /> {groq ? 'Groq receives the brief and relevant source excerpts.' : hosted ? 'Sources are processed on the review host.' : 'Sources stay on this machine.'}</span>
-      <button className="button primary" type="submit" disabled={busy}>{busy ? <><LoaderCircle size={16} className="spin" /> Starting…</> : <>{draft.checkpoint ? 'Start intake' : 'Run factory'} <ArrowRight size={17} /></>}</button>
+      <span className="local-note"> {groq ? 'Groq receives the brief and relevant source excerpts.' : hosted ? 'Sources are processed on the review host.' : 'Sources stay on this machine.'}</span>
+      <button className="button primary" type="submit" disabled={busy}>{busy ? <><Sign name="wait" /> Starting…</> : <>{draft.checkpoint ? 'Start intake' : 'Run factory'} <Sign name="next" /></>}</button>
     </div>
   </form>
 }

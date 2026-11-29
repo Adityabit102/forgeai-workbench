@@ -62,7 +62,7 @@ test('pipeline preview and source controls respond to keyboard and pointer input
     await button.press('Enter')
     await expect(button).toHaveAttribute('aria-pressed', 'true')
     await expect(page.locator('#stage-explanation')).toContainText(descriptions[index])
-    await expect(page.locator('.stack-plate[data-lit=true]')).toHaveCount(1)
+    await expect(page.locator('.sheet-ledger')).toContainText(`0${index + 1} / 04`)
   }
 
   const chooser = page.waitForEvent('filechooser')

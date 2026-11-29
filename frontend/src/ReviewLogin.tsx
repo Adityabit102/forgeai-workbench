@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, Eye, EyeOff, KeyRound, LoaderCircle } from 'lucide-react'
-import { EvidenceStack } from './Workflow'
+import { Sign } from './Marks'
 
 export function ReviewLogin({ invalid }: { invalid: boolean }) {
   const [visible, setVisible] = useState(false)
@@ -11,21 +10,23 @@ export function ReviewLogin({ invalid }: { invalid: boolean }) {
     return () => window.removeEventListener('pageshow', restore)
   }, [])
   return <main className="review-screen">
-    <section className="review-story" aria-label="About ForgeAI">
-      <div className="review-brand"><img src="/forge-mark.svg" alt="" width="44" height="44" /><span>Forge<span>AI</span></span></div>
-      <EvidenceStack />
-      <div className="review-story-copy">
-        <h2>Build with <em>evidence.</em></h2>
-        <p>ForgeAI turns a brief and source documents into an agent you can test, inspect, and hand off.</p>
-      </div>
-      <div className="review-index" aria-hidden="true"><span>01 Intake</span><span>02 Compile</span><span>03 Evaluate</span><span>04 Holdout</span></div>
+    <header className="review-mast">
+      <div className="review-brand"><img src="/forge-mark.svg" alt="" width="40" height="40" /><span>ForgeAI</span></div>
+      <span>Agent workbench</span>
+    </header>
+    <section className="review-story" aria-label="See a sample ForgeAI citation">
+      <h2>Trace the answer<br />back to the page.</h2>
+      <figure className="review-exhibit">
+        <div className="exhibit-label"><span>EXAMPLE SOURCE</span><span>PAGE 1 · §3</span></div>
+        <blockquote>The standard hybrid schedule allows <mark>up to two remote workdays each week</mark> for eligible shore staff.</blockquote>
+        <figcaption><span>hybrid-work.pdf</span><span>Fictional policy excerpt</span></figcaption>
+      </figure>
     </section>
     <section className="review-access" aria-labelledby="review-title">
       <div className="review-card">
-        <div className="review-key"><KeyRound size={22} strokeWidth={1.65} /></div>
         <p className="review-kicker">Reviewer access</p>
         <h1 id="review-title">Sign in to ForgeAI</h1>
-        <p className="review-description">Use the reviewer credentials provided with your invitation.</p>
+        <p className="review-description">Enter the credentials shared with your review invitation.</p>
         {invalid && <p className="review-error" role="alert" id="review-error">The username or password was incorrect. Try again.</p>}
         <form method="post" action="/review-login" onSubmit={() => setSubmitting(true)}>
           <label htmlFor="review-user">Username</label>
@@ -35,10 +36,10 @@ export function ReviewLogin({ invalid }: { invalid: boolean }) {
             <input id="review-password" name="password" type={visible ? 'text' : 'password'} autoComplete="current-password"
               required maxLength={500} aria-describedby={invalid ? 'review-error' : undefined} aria-invalid={invalid || undefined} />
             <button type="button" className="review-eye" onClick={() => setVisible(value => !value)} aria-label={visible ? 'Hide password' : 'Show password'}>
-              {visible ? <EyeOff size={19} /> : <Eye size={19} />}
+              {visible ? 'Hide' : 'Show'}
             </button>
           </div>
-          <button className="review-submit" disabled={submitting} type="submit">{submitting ? 'Signing in…' : 'Sign in'}{submitting ? <LoaderCircle className="spin" size={19} /> : <ArrowRight size={20} />}</button>
+          <button className="review-submit" disabled={submitting} type="submit">{submitting ? 'Signing in…' : 'Sign in'}<Sign name={submitting ? 'wait' : 'next'} /></button>
         </form>
       </div>
     </section>

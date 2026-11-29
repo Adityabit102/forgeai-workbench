@@ -88,7 +88,13 @@ with gr.Blocks(title="ForgeAI evidence viewer") as evidence:
 
 app = gr.mount_gradio_app(
     app, evidence, path="/gradio", show_error=False, ssr_mode=False,
-    blocked_paths=[str(source_root), str(space_root)], run_history=False,
+    blocked_paths=[str(source_root), str(space_root)], run_history=False, footer_links=[],
+    css="""
+      .gradio-container { background: #edece2 !important; color: #113343 !important; }
+      .gradio-container .prose h1 { color: #033f63; letter-spacing: -.035em; }
+      .gradio-container button.primary { background: #033f63; color: #fff; border: 1px solid #033f63; }
+      .gradio-container .form, .gradio-container button { border-radius: 2px; }
+    """,
 )
 
 
