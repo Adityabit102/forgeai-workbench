@@ -3,11 +3,14 @@
 import os
 import sys
 import tempfile
+from functools import lru_cache
 from pathlib import Path
 from zipfile import ZipFile
 
 import gradio as gr
+import spaces
 import uvicorn
+from sentence_transformers import SentenceTransformer
 
 space_root = Path(__file__).resolve().parent
 runtime = tempfile.TemporaryDirectory(prefix="forgeai-space-")
@@ -20,6 +23,34 @@ os.environ.setdefault("FORGE_PROVIDER", "groq")
 os.environ.setdefault("FORGE_RUNS", str(source_root / "runs"))
 
 from forge.server import DEMOS, app, details  # noqa: E402
+
+EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+ZERO_GPU = os.getenv("ACCELERATOR") == "zero"
+
+
+@lru_cache(maxsize=1)
+def evidence_encoder() -> SentenceTransformer:
+    return SentenceTransformer(EMBEDDING_MODEL, device="cuda" if ZERO_GPU else "cpu")
+
+
+if ZERO_GPU:
+    # ZeroGPU registers model tensors at startup and assigns a device on request.
+    evidence_encoder()
+
+
+@spaces.GPU(duration=15)
+def search_evidence(run_id: str, query: str) -> list[dict]:
+    if run_id not in DEMOS or not query.strip() or len(query) > 500:
+        raise gr.Error("Choose a recorded run and enter a search of up to 500 characters.")
+    rows = details(run_id)["cases"]
+    passages = [" ".join([row["case"]["question"], *(fact["quote"] for fact in row["case"]["facts"])])
+                for row in rows]
+    vectors = evidence_encoder().encode([query, *passages], normalize_embeddings=True, convert_to_tensor=True)
+    scores = (vectors[1:] @ vectors[0]).tolist()
+    ranked = sorted(zip(scores, rows), key=lambda item: item[0], reverse=True)[:5]
+    return [{"case": row["case"]["id"], "question": row["case"]["question"],
+             "passed": (row["result"] or {}).get("passed"), "sources": row["case"]["facts"]}
+            for _, row in ranked]
 
 
 def inspect_demo(run_id: str) -> dict:
@@ -47,12 +78,19 @@ with gr.Blocks(title="ForgeAI evidence viewer") as evidence:
     inspect = gr.Button("Inspect evaluation", variant="primary")
     report = gr.JSON(label="Evaluation evidence")
     inspect.click(inspect_demo, inputs=sample, outputs=report)
+    query = gr.Textbox(label="Find recorded test cases", placeholder="Try remote work or supplier returns")
+    search = gr.Button("Find matching cases")
+    matches = gr.JSON(label="Matching test cases and citations")
+    search.click(search_evidence, inputs=[sample, query], outputs=matches)
+    query.submit(search_evidence, inputs=[sample, query], outputs=matches)
 
 app = gr.mount_gradio_app(
-    app, evidence, path="/gradio", show_error=False,
+    app, evidence, path="/gradio", show_error=False, ssr_mode=False,
     blocked_paths=[str(source_root), str(space_root)], run_history=False,
 )
 
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "7860")))
+    port_variable = "GRADIO_SERVER_PORT" if "SPACE_ID" in os.environ else "PORT"
+    port = int(os.getenv(port_variable, "7860"))
+    uvicorn.run(app, host="0.0.0.0", port=port)

@@ -1,6 +1,6 @@
 # Private Hugging Face review Space
 
-ForgeAI can run on a private Gradio Space with ZeroGPU Free where the account is eligible. Gradio mounts an evaluation viewer at `/gradio/`. The original workbench and its build, chat, and artifact routes run at the Space root. Groq performs model inference through its HTTPS API. The app does not request a GPU.
+ForgeAI can run on a private Gradio Space with ZeroGPU Free where the account is eligible. Gradio mounts an evaluation viewer at `/gradio/`. The original workbench and its build, chat, and artifact routes run at the Space root and use Groq for model inference. ZeroGPU is used when a visitor searches the recorded evaluation cases in the Gradio viewer.
 
 Set `GROQ_API_KEY` and either `FORGE_REVIEW_PASSWORD` or `FORGE_REVIEW_BASIC_SHA256` as private Space secrets. An optional `FORGE_REVIEW_SESSION_KEY` keeps reviewer session signatures stable across process restarts. Private Spaces require the owner to grant access to each Hugging Face reviewer.
 
