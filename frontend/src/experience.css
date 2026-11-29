@@ -282,3 +282,42 @@ blockquote { border-radius: 0; background: #e8eee1; }
 @media (prefers-reduced-motion: reduce) {
   .sheet-set, .workflow-explanation p, .review-exhibit, .review-exhibit mark, .moving::after, .sign-wait { animation: none; }
 }
+
+.review-opening {
+  position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; overflow: auto;
+  padding: 22px; background: #0b2e43; color: #f9f8f0;
+}
+.opening-register { width: min(100%,405px); padding: 13px 0 20px; }
+.opening-mast {
+  display: flex; align-items: center; gap: 11px; border-bottom: 1px solid #76908d; padding-bottom: 13px;
+  font: 660 24px/1 var(--display); letter-spacing: -.06em;
+}
+.opening-index { position: relative; height: 166px; width: min(69%,244px); margin: 19px auto 13px; perspective: 700px; }
+.opening-sheet {
+  position: absolute; inset: 11px 10px 15px; border: 1px solid #a6bbab; transform: rotate(-5deg);
+  box-shadow: 2px 5px 0 #082336;
+}
+.opening-sheet-back { background: #7c9885; transform: translate(9px,5px) rotate(8deg); }
+.opening-sheet-middle { background: #b5b682; transform: translate(-6px,9px) rotate(-12deg); }
+.opening-sheet-front {
+  display: grid; align-content: start; gap: 12px; padding: 12px 13px; background: #f4f0dc;
+  color: #143d4d; animation: opening-sheet-in .51s var(--motion) both;
+}
+.opening-folio { font: 500 9px var(--mono); padding-bottom: 6px; border-bottom: 1px solid #9eb1a5; letter-spacing: .12em; }
+.opening-rules { display: grid; gap: 7px; }
+.opening-rules i { height: 1px; background: #aabbb0; }
+.opening-rules i:last-child { width: 78%; }
+.opening-highlight { height: 13px; width: 60%; background: #e6b75b; transform-origin: left; animation: opening-highlight 1.15s var(--motion) infinite alternate; }
+.opening-register h1 { font: 650 clamp(22px,4vw,33px)/1.1 var(--display); letter-spacing: -.057em; }
+.opening-register p { color: #c3d8d1; font-size: 13px; margin-top: 8px; line-height: 1.5; }
+@keyframes opening-sheet-in {
+  from { opacity: .42; transform: translate(12px,-15px) rotate(-1deg) rotateY(-14deg); }
+  to { opacity: 1; transform: rotate(-5deg); }
+}
+@keyframes opening-highlight {
+  from { transform: scaleX(.18); opacity: .67; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .opening-sheet-front, .opening-highlight { animation: none; }
+}

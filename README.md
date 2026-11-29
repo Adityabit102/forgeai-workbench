@@ -2,7 +2,7 @@
 
 ForgeAI takes an agent brief and a folder of documents, verifies the requested scope, then builds, evaluates, and repairs a runnable agent. Each build saves the evidence behind its result, including the cases the retained agent still fails.
 
-[Full walkthrough, narration script, and captions](https://github.com/Adityabit102/forgeai-workbench/releases/tag/v1.0.0) · [Hosted workbench](https://huggingface.co/spaces/adityabit102/forgeai-workbench) · [Delivery checklist](docs/PLAN.md) · [Architecture and verification](docs/VERIFICATION.md)
+[Animated walkthrough, narration script, and captions](https://github.com/Adityabit102/forgeai-workbench/releases/tag/v1.0.0) · [Hosted workbench](https://huggingface.co/spaces/adityabit102/forgeai-workbench) · [Delivery checklist](docs/PLAN.md) · [Architecture and verification](docs/VERIFICATION.md)
 
 ## Run locally
 

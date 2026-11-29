@@ -18,7 +18,7 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import urlparse
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -169,11 +169,15 @@ if REVIEW_FORM and review_enabled():
         return review_login_page()
 
     @app.post(REVIEW_LOGIN, include_in_schema=False)
-    def submit_review_login(username: str = Form(max_length=100), password: str = Form(max_length=500)):
+    def submit_review_login(request: Request, username: str = Form(max_length=100), password: str = Form(max_length=500)):
+        wants_json = "application/json" in request.headers.get("accept", "")
         credential = base64.b64encode(f"{username}:{password}".encode()).decode()
         if not valid_review_credentials(f"Basic {credential}"):
+            if wants_json:
+                return JSONResponse({"detail": "The username or password was incorrect. Try again."}, status_code=401)
             return review_login_page(error=True)
-        response = RedirectResponse("/", status_code=303)
+        destination = "/?opening=1"
+        response = JSONResponse({"next": destination}) if wants_json else RedirectResponse(destination, status_code=303)
         set_review_cookie(response, secrets.token_hex(16))
         return response
 

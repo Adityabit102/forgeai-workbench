@@ -4,6 +4,7 @@ import { api, type Demo, type Run, type Workspace } from './api'
 import { BuildForm, type Draft, emptyDraft } from './BuildForm'
 import { Archive, RunView, Sandbox, StatusTag } from './RunView'
 import { EvidenceSheet, WorkflowPreview } from './Workflow'
+import { ReviewOpening } from './ReviewOpening'
 
 type Route = { page: 'build' | 'history' | 'run' | 'sandbox' | 'guide'; id: string }
 
@@ -24,7 +25,7 @@ const navigation = [
   { key: 'guide', label: 'Workbench guide' },
 ] as const
 
-export function App() {
+export function App({ entering }: { entering: boolean }) {
   const [route, setRoute] = useState<Route>(readRoute)
   const [workspace, setWorkspace] = useState<Workspace | null>(null)
   const [runs, setRuns] = useState<Run[]>([])
@@ -33,6 +34,7 @@ export function App() {
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [menu, setMenu] = useState(false)
   const [highlightedStage, setHighlightedStage] = useState<number>()
+  const [opening, setOpening] = useState(entering)
 
   const refreshRuns = useCallback(async () => {
     try { setRuns(await api<Run[]>('/runs')); setRunsError('') }
@@ -43,11 +45,34 @@ export function App() {
     catch (error) { setWorkspaceError((error as Error).message) }
   }, [])
   useEffect(() => {
-    void refreshWorkspace()
-    void refreshRuns()
+    const startup = Promise.all([refreshWorkspace(), refreshRuns()])
     const interval = window.setInterval(refreshWorkspace, 15000)
-    return () => window.clearInterval(interval)
-  }, [refreshRuns, refreshWorkspace])
+    if (!entering) return () => window.clearInterval(interval)
+
+    const started = performance.now()
+    const minimum = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 520
+    let cancelled = false
+    let revealTimer: number | undefined
+    const reveal = () => {
+      cancelled = true
+      window.clearTimeout(fallback)
+      window.clearTimeout(revealTimer)
+      const address = new URL(window.location.href)
+      address.searchParams.delete('opening')
+      window.history.replaceState(window.history.state, '', address)
+      setOpening(false)
+    }
+    const fallback = window.setTimeout(reveal, 6500)
+    void startup.then(() => {
+      if (!cancelled) revealTimer = window.setTimeout(reveal, Math.max(0, minimum - (performance.now() - started)))
+    })
+    return () => {
+      cancelled = true
+      window.clearTimeout(fallback)
+      window.clearTimeout(revealTimer)
+      window.clearInterval(interval)
+    }
+  }, [entering, refreshRuns, refreshWorkspace])
   useEffect(() => {
     const changed = () => { setRoute(readRoute()); setMenu(false); window.scrollTo({ top: 0 }) }
     window.addEventListener('hashchange', changed)
@@ -77,6 +102,8 @@ export function App() {
   const providerName = groq ? 'Groq' : 'Ollama'
   const currentRun = runs.find(run => run.id === route.id)
   const pageTitle = { build: 'Build agent', history: 'Run history', run: 'Run details', sandbox: 'Agent sandbox', guide: 'Workbench guide' }[route.page]
+
+  if (opening) return <ReviewOpening phase="workbench" />
 
   return (
     <div className="shell">
