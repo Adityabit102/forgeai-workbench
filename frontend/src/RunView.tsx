@@ -58,7 +58,7 @@ export function RunView({ id, refresh }: { id: string; refresh: () => Promise<vo
   return <div className="page-enter">
     <a href="#/history" className="back-link"><ArrowLeft size={15} /> Run history</a>
     <div className="page-head run-head"><div><div className="run-eyebrow"><p className="eyebrow">{detail.category ? 'RECORDED DEMONSTRATION' : `RUN ${detail.id.toUpperCase()}`}</p><StatusTag run={detail} /></div><h1>{detail.title}</h1><p>{detail.requirements?.scope ?? 'Inspecting the requested scope and source documents.'}</p></div>
-      {detail.ready && <div className="head-actions"><a className="button neutral" href={runUrl(id, 'archive')}><Download size={16} /> Export</a>{canChat(detail) && <a className="button primary" href={`#/sandbox/${id}`}><FlaskConical size={17} /> Open agent</a>}</div>}
+      {detail.ready && <div className="head-actions"><a className="button neutral" href={runUrl(id, 'archive')} download><Download size={16} /> Export</a>{canChat(detail) && <a className="button primary" href={`#/sandbox/${id}`}><FlaskConical size={17} /> Open agent</a>}</div>}
     </div>
     {detail.ready && !canChat(detail) && <div className="notice warning"><AlertCircle size={16} /> This run was recorded with {detail.definition?.model}. Start a new build to chat with an agent on this host. <a href="#/build">Build agent</a></div>}
     {detail.state === 'failed' && <div className="notice danger" role="alert"><AlertCircle size={20} />{detail.error || 'This build ended before results could be generated.'} <a href="#/build">Start a new build</a></div>}
@@ -127,7 +127,7 @@ function Overview({ detail }: { detail: Detail }) {
     <div className="metrics">
       <Metric name="Retained repair score" score={detail.score} note={delta > 0 ? `+${delta} cases since baseline` : 'Compared with the baseline'} />
       <Metric name="Held-out checks" score={detail.holdout} note="Kept out of the repair loop" />
-      <div className="panel metric"><p><Layers size={15} /> Repair attempts</p><strong>{detail.changes.length}<small> / 3 max</small></strong><span>{detail.changes.filter(row => row.accepted).length} accepted</span></div>
+      <div className="panel metric"><p><Layers size={15} /> Repair attempts</p><strong>{detail.changes.length}{detail.settings && <small> / {detail.settings.iterations} max</small>}</strong><span>{detail.changes.filter(row => row.accepted).length} accepted</span></div>
       <div className="panel metric"><p><Timer size={15} /> Model time</p><strong>{report ? `${Math.round(report.budget.seconds)}s` : '—'}</strong><span>{report ? `${report.budget.calls} model calls` : 'Timing appears when complete'}</span></div>
     </div>
     {requirement && <div className="overview-grid">

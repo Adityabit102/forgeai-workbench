@@ -22,6 +22,7 @@ sys.path.insert(0, str(source_root))
 os.environ.setdefault("FORGE_PROVIDER", "groq")
 os.environ.setdefault("FORGE_RUNS", str(source_root / "runs"))
 os.environ.setdefault("FORGE_REVIEW_FORM_LOGIN", "1")
+os.environ.setdefault("FORGE_EVIDENCE_VIEWER", "1")
 
 from forge.server import DEMOS, app, details  # noqa: E402
 

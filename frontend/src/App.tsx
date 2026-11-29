@@ -140,14 +140,14 @@ export function App() {
           {route.page === 'history' && <Archive runs={runs} />}
           {route.page === 'run' && <RunView id={route.id} key={route.id} refresh={refreshRuns} />}
           {route.page === 'sandbox' && <Sandbox id={route.id} runs={runs} />}
-          {route.page === 'guide' && <Guide model={workspace?.model ?? "qwen2.5:3b"} groq={groq} />}
+          {route.page === 'guide' && <Guide model={workspace?.model ?? "qwen2.5:3b"} groq={groq} evidenceViewer={workspace?.evidence_viewer} />}
         </main>
       </div>
     </div>
   )
 }
 
-function Guide({ model, groq }: { model: string; groq: boolean }) {
+function Guide({ model, groq, evidenceViewer }: { model: string; groq: boolean; evidenceViewer?: boolean }) {
   return <div className="page-enter">
     <div className="page-head"><div><p className="eyebrow">WORKSPACE REFERENCE</p><h1>Workbench guide</h1><p>Build, review, and operate an agent on your own sources.</p></div><a className="button primary" href="#/build"><Plus size={17} /> New build</a></div>
     <div className="guide-grid">
@@ -156,7 +156,7 @@ function Guide({ model, groq }: { model: string; groq: boolean }) {
         <li><b>Check coverage.</b> ForgeAI cross-checks requested topics against the supplied text. Add sources and run again to recover excluded topics.</li>
         <li><b>Review the results.</b> Repair cases guide targeted changes. Holdout cases use separate wording and never guide repairs.</li>
         <li><b>Open the sandbox.</b> Try your own queries, inspect quoted passages, or export the build artifacts for offline use.</li>
-      </ol></section>
+      </ol>{evidenceViewer && <p><a href="/gradio/">Search recorded evaluation cases <ArrowRight size={14} /></a></p>}</section>
       <section className="panel guide-panel"><h2>{groq ? 'Hosted model' : 'Start the local model'}</h2>{groq ? <p>Groq runs {model} and receives the brief and document excerpts needed for inference.</p> : <><p>Run Ollama on this machine and download the configured model.</p><pre>ollama pull {model}</pre></>}<h2>Keyboard access</h2><p><kbd>Tab</kbd> moves between controls. <kbd>Esc</kbd> closes navigation. <kbd>Ctrl / ⌘ + Shift + B</kbd> opens a build.</p><h2>Source limits</h2><p>Up to 40 files, 20 MB and 45,000 extracted words per build. Run OCR on scanned PDFs before uploading.</p></section>
     </div>
   </div>

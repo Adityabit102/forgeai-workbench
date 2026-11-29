@@ -296,6 +296,7 @@ def workspace():
     try:
         return {
             "model": MODEL, "provider": PROVIDER, "online": model.available(), "review_mode": review_enabled(),
+            "evidence_viewer": os.getenv("FORGE_EVIDENCE_VIEWER") == "1",
             "demos": [
                 {"id": key, **meta, "brief": (DEMO_ROOT / key / "brief.txt").read_text().strip(),
                  "files": [{"name": path.name, "size": path.stat().st_size}
