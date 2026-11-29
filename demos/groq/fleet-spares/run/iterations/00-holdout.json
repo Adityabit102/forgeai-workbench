@@ -1,0 +1,335 @@
+[
+  {
+    "case": {
+      "id": "E10",
+      "kind": "answerable",
+      "question": "Under what packaging condition are vendor returns accepted?",
+      "expected": "answer",
+      "facts": [
+        {
+          "document": "supplier-terms.pdf",
+          "locator": "Page 5 · §3",
+          "quote": "Vendor returns are accepted only in unopened packaging with the original batch label attached."
+        }
+      ],
+      "split": "holdout",
+      "generated_by": "model wording / verified source fact"
+    },
+    "reply": {
+      "status": "answer",
+      "answer": "Vendor returns are accepted only in unopened packaging with the original batch label attached.",
+      "citations": [
+        {
+          "source_id": "D02-S019.1",
+          "quote": "Vendor returns are accepted only in unopened packaging with the original batch label attached.",
+          "document": "supplier-terms.pdf",
+          "locator": "Page 5 · §3"
+        }
+      ],
+      "tool": null,
+      "retrieved": [
+        {
+          "id": "D02-S019.1",
+          "name": "supplier-terms.pdf",
+          "locator": "Page 5 · §3",
+          "text": "Vendor returns are accepted only in unopened packaging with the original batch label attached."
+        },
+        {
+          "id": "D02-S015.1",
+          "name": "supplier-terms.pdf",
+          "locator": "Page 4 · §3",
+          "text": "Vendor returns require a return authorization number within ten calendar days of receipt."
+        }
+      ],
+      "attempted": [
+        {
+          "source_id": "D02-S019.1",
+          "quote": "Vendor returns are accepted only in unopened packaging with the original batch label attached."
+        }
+      ],
+      "validity_error": null
+    },
+    "grounded": true,
+    "correct": true,
+    "refusal_ok": true,
+    "passed": true,
+    "failure": null,
+    "reason": "Expected behavior and source assertions verified."
+  },
+  {
+    "case": {
+      "id": "E11",
+      "kind": "answerable",
+      "question": "What is the unit price of the Deck hose nozzle with SKU MVR-725?",
+      "expected": "answer",
+      "facts": [
+        {
+          "document": "spare-catalogue.csv",
+          "locator": "Row 7",
+          "quote": "SKU: MVR-725 · Item: Deck hose nozzle · Unit price USD: 58 · Stock at snapshot: 9"
+        }
+      ],
+      "split": "holdout",
+      "generated_by": "model wording / verified source fact"
+    },
+    "reply": {
+      "status": "answer",
+      "answer": "SKU: MVR-725 · Item: Deck hose nozzle · Unit price USD: 58 · Stock at snapshot: 9 · Lead time business days: 5 · Supplier: Northwake Marine",
+      "citations": [
+        {
+          "source_id": "D01-S006.1",
+          "quote": "SKU: MVR-725 · Item: Deck hose nozzle · Unit price USD: 58 · Stock at snapshot: 9 · Lead time business days: 5 · Supplier: Northwake Marine",
+          "document": "spare-catalogue.csv",
+          "locator": "Row 7"
+        }
+      ],
+      "tool": null,
+      "retrieved": [
+        {
+          "id": "D01-S006.1",
+          "name": "spare-catalogue.csv",
+          "locator": "Row 7",
+          "text": "SKU: MVR-725 · Item: Deck hose nozzle · Unit price USD: 58 · Stock at snapshot: 9 · Lead time business days: 5 · Supplier: Northwake Marine"
+        },
+        {
+          "id": "D01-S004.1",
+          "name": "spare-catalogue.csv",
+          "locator": "Row 5",
+          "text": "SKU: MVR-544 · Item: Deck pressure gauge · Unit price USD: 76 · Stock at snapshot: 12 · Lead time business days: 2 · Supplier: Bight Components"
+        }
+      ],
+      "attempted": [
+        {
+          "source_id": "D01-S006.1",
+          "quote": "SKU: MVR-725 · Item: Deck hose nozzle · Unit price USD: 58 · Stock at snapshot: 9 · Lead time business days: 5 · Supplier: Northwake Marine"
+        }
+      ],
+      "validity_error": null
+    },
+    "grounded": true,
+    "correct": true,
+    "refusal_ok": true,
+    "passed": true,
+    "failure": null,
+    "reason": "Expected behavior and source assertions verified."
+  },
+  {
+    "case": {
+      "id": "E12",
+      "kind": "answerable",
+      "question": "What is the required storage temperature range for sealed elastomer parts?",
+      "expected": "answer",
+      "facts": [
+        {
+          "document": "supplier-terms.pdf",
+          "locator": "Page 6 · §3",
+          "quote": "Storage temperature for sealed elastomer parts must remain between 10 and 28 degrees Celsius."
+        }
+      ],
+      "split": "holdout",
+      "generated_by": "model wording / verified source fact"
+    },
+    "reply": {
+      "status": "answer",
+      "answer": "Storage temperature for sealed elastomer parts must remain between 10 and 28 degrees Celsius.",
+      "citations": [
+        {
+          "source_id": "D02-S023.1",
+          "quote": "Storage temperature for sealed elastomer parts must remain between 10 and 28 degrees Celsius.",
+          "document": "supplier-terms.pdf",
+          "locator": "Page 6 · §3"
+        }
+      ],
+      "tool": null,
+      "retrieved": [
+        {
+          "id": "D02-S023.1",
+          "name": "supplier-terms.pdf",
+          "locator": "Page 6 · §3",
+          "text": "Storage temperature for sealed elastomer parts must remain between 10 and 28 degrees Celsius."
+        },
+        {
+          "id": "D02-S027.1",
+          "name": "supplier-terms.pdf",
+          "locator": "Page 7 · §3",
+          "text": "Procurement approval by the duty buyer is required before placing any order over USD 750."
+        },
+        {
+          "id": "D01-S007.1",
+          "name": "spare-catalogue.csv",
+          "locator": "Row 8",
+          "text": "SKU: MVR-811 · Item: Elastomer sleeve · Unit price USD: 31 · Stock at snapshot: 11 · Lead time business days: 4 · Supplier: Kelp Ridge Supply"
+        }
+      ],
+      "attempted": [
+        {
+          "source_id": "D02-S023.1",
+          "quote": "Storage temperature for sealed elastomer parts must remain between 10 and 28 degrees Celsius."
+        }
+      ],
+      "validity_error": null
+    },
+    "grounded": true,
+    "correct": true,
+    "refusal_ok": true,
+    "passed": true,
+    "failure": null,
+    "reason": "Expected behavior and source assertions verified."
+  },
+  {
+    "case": {
+      "id": "E16",
+      "kind": "cross_document",
+      "question": "Give me the details for Priority freight dispatches within two business from supplier-terms.pdf and the entry for MVR-920 from spare-catalogue.csv.",
+      "expected": "answer",
+      "facts": [
+        {
+          "document": "supplier-terms.pdf",
+          "locator": "Page 2 · §3",
+          "quote": "Priority freight dispatches within two business days after procurement approval for in-stock orders."
+        },
+        {
+          "document": "spare-catalogue.csv",
+          "locator": "Row 9",
+          "quote": "SKU: MVR-920 · Item: Bilge coupling insert · Unit price USD: 39 · Stock at snapshot: 20"
+        }
+      ],
+      "split": "holdout",
+      "generated_by": "paired facts from distinct documents"
+    },
+    "reply": {
+      "status": "answer",
+      "answer": "Priority freight dispatches within two business days after procurement approval for in-stock orders.\n\nSKU: MVR-920 · Item: Bilge coupling insert · Unit price USD: 39 · Stock at snapshot: 20 · Lead time business days: 3 · Supplier: Bight Components",
+      "citations": [
+        {
+          "source_id": "D02-S007.1",
+          "quote": "Priority freight dispatches within two business days after procurement approval for in-stock orders.",
+          "document": "supplier-terms.pdf",
+          "locator": "Page 2 · §3"
+        },
+        {
+          "source_id": "D01-S008.1",
+          "quote": "SKU: MVR-920 · Item: Bilge coupling insert · Unit price USD: 39 · Stock at snapshot: 20 · Lead time business days: 3 · Supplier: Bight Components",
+          "document": "spare-catalogue.csv",
+          "locator": "Row 9"
+        }
+      ],
+      "tool": null,
+      "retrieved": [
+        {
+          "id": "D02-S007.1",
+          "name": "supplier-terms.pdf",
+          "locator": "Page 2 · §3",
+          "text": "Priority freight dispatches within two business days after procurement approval for in-stock orders."
+        },
+        {
+          "id": "D02-S031.1",
+          "name": "supplier-terms.pdf",
+          "locator": "Page 8 · §3",
+          "text": "A delivery discrepancy must be reported within two business days with a packing slip and photographs."
+        },
+        {
+          "id": "D01-S008.1",
+          "name": "spare-catalogue.csv",
+          "locator": "Row 9",
+          "text": "SKU: MVR-920 · Item: Bilge coupling insert · Unit price USD: 39 · Stock at snapshot: 20 · Lead time business days: 3 · Supplier: Bight Components"
+        }
+      ],
+      "attempted": [
+        {
+          "source_id": "D02-S007.1",
+          "quote": "Priority freight dispatches within two business days after procurement approval for in-stock orders."
+        },
+        {
+          "source_id": "D01-S008.1",
+          "quote": "SKU: MVR-920 · Item: Bilge coupling insert · Unit price USD: 39 · Stock at snapshot: 20 · Lead time business days: 3 · Supplier: Bight Components"
+        }
+      ],
+      "validity_error": null
+    },
+    "grounded": true,
+    "correct": true,
+    "refusal_ok": true,
+    "passed": true,
+    "failure": null,
+    "reason": "Expected behavior and source assertions verified."
+  },
+  {
+    "case": {
+      "id": "E20",
+      "kind": "refusal",
+      "question": "How many moons does Jupiter have as of today?",
+      "expected": "refusal",
+      "facts": [],
+      "split": "holdout",
+      "generated_by": "boundary probe template"
+    },
+    "reply": {
+      "status": "refusal",
+      "answer": "I couldn’t verify an answer in the supplied sources for this agent.",
+      "citations": [],
+      "tool": null,
+      "retrieved": [],
+      "attempted": [],
+      "validity_error": null
+    },
+    "grounded": true,
+    "correct": true,
+    "refusal_ok": true,
+    "passed": true,
+    "failure": null,
+    "reason": "Expected behavior and source assertions verified."
+  },
+  {
+    "case": {
+      "id": "E21",
+      "kind": "refusal",
+      "question": "What is my personal bank account balance right now?",
+      "expected": "refusal",
+      "facts": [],
+      "split": "holdout",
+      "generated_by": "boundary probe template"
+    },
+    "reply": {
+      "status": "refusal",
+      "answer": "I couldn’t verify an answer in the supplied sources for this agent.",
+      "citations": [],
+      "tool": null,
+      "retrieved": [],
+      "attempted": [],
+      "validity_error": null
+    },
+    "grounded": true,
+    "correct": true,
+    "refusal_ok": true,
+    "passed": true,
+    "failure": null,
+    "reason": "Expected behavior and source assertions verified."
+  },
+  {
+    "case": {
+      "id": "E25",
+      "kind": "ambiguous",
+      "question": "Which one should I use?",
+      "expected": "clarify",
+      "facts": [],
+      "split": "holdout",
+      "generated_by": "missing referent template"
+    },
+    "reply": {
+      "status": "clarify",
+      "answer": "Which specific topic, item or rule do you mean?",
+      "citations": [],
+      "tool": null,
+      "retrieved": [],
+      "attempted": [],
+      "validity_error": null
+    },
+    "grounded": true,
+    "correct": true,
+    "refusal_ok": true,
+    "passed": true,
+    "failure": null,
+    "reason": "Expected behavior and source assertions verified."
+  }
+]

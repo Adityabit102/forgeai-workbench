@@ -1,0 +1,74 @@
+{
+  "model": "openai/gpt-oss-20b",
+  "provider": "groq",
+  "status": "limited",
+  "stop_reason": "All repair cases passed.",
+  "scorecards": [
+    {
+      "iteration": 0,
+      "split": "repair",
+      "passed": 19,
+      "total": 19,
+      "by_kind": {
+        "answerable": {
+          "passed": 9,
+          "total": 9
+        },
+        "cross_document": {
+          "passed": 3,
+          "total": 3
+        },
+        "refusal": {
+          "passed": 4,
+          "total": 4
+        },
+        "ambiguous": {
+          "passed": 3,
+          "total": 3
+        }
+      },
+      "failures": {}
+    },
+    {
+      "iteration": 0,
+      "split": "holdout",
+      "passed": 7,
+      "total": 7,
+      "by_kind": {
+        "answerable": {
+          "passed": 3,
+          "total": 3
+        },
+        "cross_document": {
+          "passed": 1,
+          "total": 1
+        },
+        "refusal": {
+          "passed": 2,
+          "total": 2
+        },
+        "ambiguous": {
+          "passed": 1,
+          "total": 1
+        }
+      },
+      "failures": {}
+    }
+  ],
+  "selected_iteration": 0,
+  "remaining": [],
+  "notes": [
+    "The judge checks response status, exact quote provenance and expected fact spans. It reads no candidate prompt and has no preference for a model or longer answer.",
+    "A related quote can still be semantically incomplete. Constrained extracts and fixture checks do not measure all paraphrases, adversarial cases, or production accuracy.",
+    "Holdout cases are excluded from repairs. They share the source corpus but use separate questions.",
+    "Unverified topics are excluded from document answers. Add supporting material and run intake again to expand scope."
+  ],
+  "budget": {
+    "calls": 22,
+    "input_tokens": 9789,
+    "output_tokens": 1518,
+    "token_limit": 180000,
+    "seconds": 10.03,
+    "second_limit": 600
+  }
+}

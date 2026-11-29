@@ -107,6 +107,8 @@ export function App({ entering }: { entering: boolean }) {
   const groq = workspace?.provider === 'groq'
   const providerName = groq ? 'Groq' : 'Ollama'
   const currentRun = runs.find(run => run.id === route.id)
+  const recordedRuns = runs.filter(run => run.id === run.demo)
+  const recentRuns = runs.filter(run => run.id !== run.demo).slice(0, 3)
   const pageTitle = { build: 'Build agent', history: 'Run history', run: 'Run details', sandbox: 'Agent sandbox', guide: 'Workbench guide' }[route.page]
 
   if (opening) return <ReviewOpening phase="workbench" />
@@ -157,11 +159,25 @@ export function App({ entering }: { entering: boolean }) {
               <BuildForm draft={draft} setDraft={setDraft} model={workspace?.model ?? "qwen2.5:3b"} online={workspace?.online ?? false} hosted={workspace?.review_mode ?? false} groq={groq} onSubmit={id => { void refreshRuns(); navigate('run', id) }} />
               <aside className="build-rail">
                 <section className="panel rail-panel">
-                  <div className="rail-head"><div><h2>Run archive</h2><p>Results and evidence from recent builds.</p></div></div>
-                  {runs.length ? <div className="rail-runs">{runs.slice(0, 4).map(run => <a key={run.id} href={`#/run/${run.id}`} className="rail-run">
+                  <div className="rail-head"><div><h2>Run archive</h2><p>Inspect a recorded run or try its agent.</p></div></div>
+                  {recordedRuns.length > 0 && <div className="recorded-runs">
+                    {recordedRuns.map(run => <article className="recorded-run" key={run.id}>
+                      <div className="rail-run-top"><h3>{run.title}</h3><StatusTag run={run} /></div>
+                      <div className="recorded-run-scores">
+                        {run.score && <span>Repair {run.score.passed}/{run.score.total}</span>}
+                        {run.holdout && <span>Holdout {run.holdout.passed}/{run.holdout.total}</span>}
+                      </div>
+                      <div className="recorded-run-actions">
+                        <a className="button compact neutral" href={`#/run/${run.id}`} aria-label={`View ${run.title} run`}>View run</a>
+                        {(run.runnable ?? run.ready) && <a className="button compact primary" href={`#/sandbox/${run.id}`} aria-label={`Open ${run.title} agent`}>Open agent <Sign name="next" /></a>}
+                      </div>
+                    </article>)}
+                  </div>}
+                  {recentRuns.length > 0 && <div className="rail-runs">{recentRuns.map(run => <a key={run.id} href={`#/run/${run.id}`} className="rail-run">
                     <div className="rail-run-top"><strong>{run.title}</strong><Sign name="branch" /></div>
                     <div className="rail-run-bottom"><StatusTag run={run} />{run.score && <span className="mono">{run.score.passed}/{run.score.total} repair</span>}</div>
-                  </a>)}</div> : <p className="small inset">Build an agent to start the archive.</p>}
+                  </a>)}</div>}
+                  {!runs.length && <p className="small inset">Build an agent to start the archive.</p>}
                   <a className="rail-footer" href="#/history">All runs <Sign name="next" /></a>
                 </section>
                 <section className="panel rail-panel">

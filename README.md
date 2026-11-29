@@ -2,7 +2,7 @@
 
 ForgeAI takes an agent brief and a folder of documents, verifies the requested scope, then builds, evaluates, and repairs a runnable agent. Each build saves the evidence behind its result, including the cases the retained agent still fails.
 
-[Animated walkthrough, narration script, and captions](https://github.com/Adityabit102/forgeai-workbench/releases/tag/v1.0.0) · [Hosted workbench](https://huggingface.co/spaces/adityabit102/forgeai-workbench) · [Delivery checklist](docs/PLAN.md) · [Architecture and verification](docs/VERIFICATION.md)
+[Open the reviewer workbench](https://adityabit102-forgeai-review.hf.space/) · [Animated walkthrough, narration script, and captions](https://github.com/Adityabit102/forgeai-workbench/releases/tag/v1.0.0) · [Delivery checklist](docs/PLAN.md) · [Architecture and verification](docs/VERIFICATION.md)
 
 ## Run locally
 
@@ -23,7 +23,7 @@ For an online review, put an HTTPS reverse proxy or tunnel in front of the loopb
 
 For cloud review hosting, use [Hugging Face with Groq](docs/HUGGINGFACE.md), [Northflank with Groq](docs/NORTHFLANK.md), or [Oracle Always Free with Ollama](docs/HOSTING.md).
 
-Each authenticated browser has its own run history. The two fictional demonstrations are visible to every signed-in reviewer. The host runs Ollama and stores any review uploads. A temporary tunnel needs the app, Ollama, and the tunnel process running for the link to work. [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
+Each authenticated browser has its own run history. The two fictional demonstrations are pinned in the workbench, with direct links to their run reports and agents. The Hugging Face edition uses the bundled [Groq run records](demos/groq), which are restored from the deployment package after a restart. A local review tunnel needs the app, Ollama, and the tunnel process running for the link to work. [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
 
 ### Unattended build and chat
 

@@ -122,6 +122,12 @@ textarea, input:not([type=checkbox]), select { border-radius: 2px; background: #
 .rail-footer, .shortcut { border-top: 1px solid var(--rule); }
 .shortcut { justify-content: space-between; padding-top: 8px; }
 .rail-run + .rail-run { border-color: #dce3d7; }
+.recorded-runs { padding: 0 13px; }
+.recorded-run { padding: 11px 0 12px; }
+.recorded-run + .recorded-run, .recorded-runs + .rail-runs { border-top: 1px solid #dce3d7; }
+.recorded-run h3 { color: var(--ink); font-size: 12px; line-height: 1.28; }
+.recorded-run-scores { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 5px; color: #43616b; font: 500 10px/1.4 var(--mono); }
+.recorded-run-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
 .status { border-radius: 2px; padding-inline: 5px; }
 .status i { border-radius: 0; rotate: 45deg; }
 .status-limited { background: #f5e8c7; color: #5c4b20; }
